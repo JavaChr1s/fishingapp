@@ -47,7 +47,13 @@ const FIELDS_ENTERPRISE = [
 // Nur Felder der Pro-SKU: günstiger, 5.000 Abrufe pro Monat frei.
 const FIELDS_DISCOVERY = ['places.id', 'places.displayName', 'places.location'].join(',');
 const GOOGLE_QUERY = 'Forellenhof Forellensee Angelteich Angelpark';
-const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+// Öffentliche Overpass-Server. Der erste, der antwortet, gewinnt; die anderen
+// springen ein, wenn einer überlastet ist oder Anfragen ablehnt.
+const OVERPASS_URLS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
 const NAME_PATTERN = 'Forelle|Angel|Fischzucht|Fischteich|Fischerhof|Fliegenfisch';
 
 export default {
@@ -79,7 +85,9 @@ export async function handle(request, env, ctx, now = new Date()) {
   const doFetch = fetchImpl(env);
   const kv = env.PONDS_KV;
 
-  const osm = await osmPonds(env, ctx, lat, lng, radiusKm, doFetch);
+  const osmResult = await osmPonds(env, ctx, lat, lng, radiusKm, doFetch);
+  const osm = osmResult.list;
+  let googleError = null; // z. B. { status: 403, reason: 'SERVICE_DISABLED' }, nie der Key selbst
 
   let live = null; // Google-Treffer mit Sternen (nur Pro, nie gespeichert)
   let ratings = 'skipped';
@@ -93,6 +101,7 @@ export async function handle(request, env, ctx, now = new Date()) {
         ratings = 'live';
       } catch (e) {
         ratings = 'error';
+        googleError = describeError(e);
       }
     } else {
       ratings = gate.reason; // 'budget' oder 'device_limit'
@@ -110,6 +119,7 @@ export async function handle(request, env, ctx, now = new Date()) {
         fresh = await googleSearch(env, lat, lng, radiusKm, doFetch, FIELDS_DISCOVERY);
       } catch (e) {
         fresh = null;
+        googleError = googleError || describeError(e);
       }
     }
   }
@@ -133,6 +143,8 @@ export async function handle(request, env, ctx, now = new Date()) {
   return json({
     ratings,
     budgetLeft,
+    osm: osmResult.ok ? 'ok' : 'error',
+    ...(googleError ? { googleError } : {}),
     attribution: {
       osm: '© OpenStreetMap-Mitwirkende (ODbL)',
       google: places.some((p) => p.placeId) ? 'Standorte und Bewertungen: Google' : null,
@@ -220,21 +232,32 @@ export function parseOverpass(data) {
 async function osmPonds(env, ctx, lat, lng, radiusKm, doFetch) {
   const key = osmCellKey(lat, lng, radiusKm);
   const cached = env.PONDS_KV ? await env.PONDS_KV.get(key, 'json') : null;
-  if (cached) return cached;
-  const res = await doFetch(OVERPASS_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'KescherPondsWorker/1.0' },
-    body: 'data=' + encodeURIComponent(overpassQuery(lat, lng, radiusKm)),
-  });
-  if (!res.ok) return [];
-  const list = parseOverpass(await res.json());
+  if (cached) return { list: cached, ok: true };
+  const body = 'data=' + encodeURIComponent(overpassQuery(lat, lng, radiusKm));
+  let list = null;
+  for (const url of OVERPASS_URLS) {
+    try {
+      const res = await doFetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'KescherPondsWorker/1.0' },
+        body,
+      });
+      if (!res.ok) continue;
+      list = parseOverpass(await res.json());
+      break;
+    } catch (e) {
+      // nächster Server
+    }
+  }
+  // Fehler nicht cachen, damit der nächste Aufruf es neu versucht.
+  if (!list) return { list: [], ok: false };
   if (env.PONDS_KV) {
     const ttl = num(env.OSM_CACHE_SECONDS, DEFAULTS.OSM_CACHE_SECONDS);
     const put = env.PONDS_KV.put(key, JSON.stringify(list), { expirationTtl: ttl });
     if (ctx && ctx.waitUntil) ctx.waitUntil(put);
     else await put;
   }
-  return list;
+  return { list, ok: true };
 }
 
 // ---------------------------------------------------------------- Google
@@ -255,7 +278,22 @@ async function googleSearch(env, lat, lng, radiusKm, doFetch, fields) {
       locationBias: { circle: { center: { latitude: lat, longitude: lng }, radius: Math.min(radiusKm, 50) * 1000 } },
     }),
   });
-  if (!res.ok) throw new Error(`google ${res.status}`);
+  if (!res.ok) {
+    // Google nennt den Grund im Fehlerkörper, z. B. SERVICE_DISABLED (API nicht
+    // aktiviert), API_KEY_SERVICE_BLOCKED (Key-Einschränkung) oder BILLING_DISABLED.
+    let reason = null;
+    try {
+      const err = (await res.json()).error || {};
+      const detail = (err.details || []).find((d) => d && d.reason);
+      reason = (detail && detail.reason) || err.status || null;
+    } catch (e) {
+      // kein JSON
+    }
+    const error = new Error(`google ${res.status}`);
+    error.status = res.status;
+    error.reason = reason;
+    throw error;
+  }
   const data = await res.json();
   return (data.places || [])
     .filter((p) => p.location)
@@ -269,6 +307,13 @@ async function googleSearch(env, lat, lng, radiusKm, doFetch, fields) {
       address: p.formattedAddress || null,
       mapsUri: p.googleMapsUri || null,
     }));
+}
+
+function describeError(e) {
+  return {
+    status: e && Number.isFinite(e.status) ? e.status : null,
+    reason: e && e.reason ? String(e.reason).slice(0, 60) : e && e.message ? String(e.message).slice(0, 60) : null,
+  };
 }
 
 /**

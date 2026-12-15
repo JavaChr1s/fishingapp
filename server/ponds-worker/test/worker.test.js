@@ -125,3 +125,40 @@ test('helpers', () => {
   assert.equal(c.length, 1, 'gelernte Zuordnung verknüpft auch bei größerem Abstand');
   assert.equal(c[0].placeId, 'p');
 });
+
+test('reports why Google refused the key, without leaking it', async () => {
+  const e = env({
+    __fetch: async (url) => {
+      if (url.includes('overpass')) return new Response(JSON.stringify(overpass), { status: 200 });
+      return new Response(JSON.stringify({ error: { code: 403, status: 'PERMISSION_DENIED', details: [{ reason: 'SERVICE_DISABLED' }] } }), { status: 403 });
+    },
+  });
+  const res = await worker.fetch(req('lat=51.2&lng=7.1&ratings=1'), e);
+  const text = await res.text();
+  const body = JSON.parse(text);
+  assert.equal(body.ratings, 'error');
+  assert.deepEqual(body.googleError, { status: 403, reason: 'SERVICE_DISABLED' });
+  assert.equal(body.osm, 'ok');
+  assert.ok(!text.includes('"key"') && !text.includes(e.GOOGLE_PLACES_KEY + '"'));
+  assert.equal(body.places.length, 2, 'OSM-Teiche kommen trotzdem');
+});
+
+test('falls back to the next Overpass server and does not cache a failure', async () => {
+  const seen = [];
+  const e = env({
+    __fetch: async (url) => {
+      seen.push(url);
+      if (url.includes('overpass-api.de')) return new Response('busy', { status: 429 });
+      if (url.includes('overpass')) return new Response(JSON.stringify(overpass), { status: 200 });
+      return new Response(JSON.stringify(google), { status: 200 });
+    },
+  });
+  const body = await (await worker.fetch(req('lat=51.2&lng=7.1&ratings=0'), e)).json();
+  assert.equal(body.osm, 'ok');
+  assert.equal(seen.filter((u) => u.includes('overpass')).length, 2);
+
+  const down = env({ __fetch: async (url) => (url.includes('overpass') ? new Response('x', { status: 504 }) : new Response(JSON.stringify(google), { status: 200 })) });
+  const b2 = await (await worker.fetch(req('lat=51.2&lng=7.1&ratings=0'), down)).json();
+  assert.equal(b2.osm, 'error');
+  assert.ok(![...down.PONDS_KV.m.keys()].some((k) => k.startsWith('osm:')));
+});
