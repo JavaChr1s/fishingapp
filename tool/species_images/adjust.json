@@ -624,11 +624,12 @@
  },
  "bachsaibling": {
   "flip": true,
-  "skip": true
+  "author": "Duane Raver, U.S. Fish and Wildlife Service"
  },
  "signalkrebs": {
   "rotate": 90,
-  "max_hole": 0.002
+  "max_hole": 0.002,
+  "flip": true
  },
  "wolfsbarsch": {
   "crop": [
@@ -640,5 +641,20 @@
  },
  "aland": {
   "debridge": 4
+ },
+ "edelkrebs": {
+  "rotate": 90,
+  "flip": true,
+  "max_hole": 0.002
+ },
+ "moderlieschen": {
+  "flip": true
+ },
+ "regenbogenforelle": {
+  "flip": true,
+  "author": "Duane Raver, U.S. Fish and Wildlife Service"
+ },
+ "weissflossengruendling": {
+  "flip": true
  }
 }

@@ -27,7 +27,8 @@ class ImageCreditsScreen extends StatelessWidget {
           Text(
             'Die Fischtafeln stammen überwiegend aus historischen Naturgeschichten, vor allem von '
             'Marcus Elieser Bloch (1782–1795). Sie sind gemeinfrei oder stehen unter freien Lizenzen. '
-            'Wir haben sie freigestellt, zugeschnitten und verkleinert.',
+            'Wir haben sie freigestellt, zugeschnitten und verkleinert. '
+            'Bilder mit CC-Lizenz stehen auch in dieser bearbeiteten Fassung unter derselben Lizenz.',
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 12),

@@ -3,7 +3,9 @@
 
     python3 tool/species_images/process.py [art_id ...]
 
-Eingabe:  tool/species_images/raw/<id>.jpg + raw/credits.json (von fetch.py)
+Eingabe:  tool/species_images/raw/<id>.jpg + raw/credits.json (von fetch.py).
+          Die Rohbilder liegen nicht im Repo (.gitignore). Der Workflow
+          „Species images“ lädt sie bei Bedarf neu (request.json ändern).
           tool/species_images/adjust.json (optionale Handkorrekturen je Art)
 Ausgabe:  assets/species_images/<id>.webp   (freigestellt, Kopf zeigt nach rechts)
           assets/species_images/CREDITS.md  (Bildnachweise für Menschen)
@@ -19,6 +21,7 @@ adjust.json, alle Felder optional:
              "threshold": 14,            # Farbabstand zum örtlichen Papierton, ab dem ein Pixel zum Fisch zählt (Standard 10)
              "keep": 1,                  # Anzahl der größten Bildteile, die erhalten bleiben
              "rotate": 90,               # nach dem Freistellen gegen den Uhrzeigersinn drehen
+             "author": "Name",           # Urheber, wenn die Angabe der Quelle unbrauchbar ist
              "skip": true}}              # Art nicht verwenden
 Benötigt: pillow, numpy, scipy.
 """
@@ -212,10 +215,13 @@ def main(only: list[str]) -> None:
         a = adjust.get(sid, {})
         src = RAW / f"{sid}.jpg"
         dest = OUT / f"{sid}.webp"
-        if a.get("skip") or not src.exists():
+        if a.get("skip"):
             dest.unlink(missing_ok=True)
             continue
-        if not only or sid in only:
+        if not src.exists() and not dest.exists():
+            continue
+        # Ohne Rohbild (liegt nicht im Repo) bleibt das vorhandene App-Bild stehen.
+        if src.exists() and (not only or sid in only):
             img = Image.open(src)
             img.load()
             if "crop" in a:
@@ -234,7 +240,7 @@ def main(only: list[str]) -> None:
         with Image.open(dest) as im:
             aspect = im.size[0] / im.size[1]
         entries[sid] = {
-            "author": clean_artist(info.get("artist", "")),
+            "author": a.get("author") or clean_artist(info.get("artist", "")),
             "work": clean_title(info["title"]),
             "year": year_of(info.get("date", ""), info.get("title", ""), info.get("description", "")),
             "license": info.get("license", ""),
@@ -276,6 +282,7 @@ def write_md(entries: dict) -> None:
         "",
         "Erzeugt von `tool/species_images/process.py`. Die Tafeln stammen von Wikimedia Commons,",
         "wurden freigestellt (Hintergrund entfernt), zugeschnitten und verkleinert.",
+        "Bilder mit CC-Lizenz stehen auch in dieser bearbeiteten Fassung unter derselben Lizenz.",
         "",
         "| Art | Urheber | Jahr | Lizenz | Quelle |",
         "|---|---|---|---|---|",
