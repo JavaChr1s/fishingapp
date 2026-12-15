@@ -204,3 +204,12 @@ test('keeps fishing ponds, drops pizzerias, churches and club waters', () => {
   assert.ok(q.includes('"leisure"="fishing"') && q.includes('"amenity"="restaurant"'));
   assert.ok(!/\["name"~"[^"]*"\,i\]\["tourism"\]/.test(q), 'keine Namenssuche über alle Objekte');
 });
+
+test('one pond mapped twice (water and restaurant) appears once', () => {
+  const twice = { elements: [
+    { type: 'way', id: 10, center: { lat: 51.4, lon: 7.0 }, tags: { name: 'Forellenhof Kiefer', leisure: 'fishing' } },
+    { type: 'node', id: 11, lat: 51.4008, lon: 7.0005, tags: { name: 'Forellenhof Kiefer', amenity: 'restaurant' } },
+    { type: 'node', id: 12, lat: 51.6, lon: 7.3, tags: { name: 'Forellenhof Kiefer', amenity: 'restaurant' } },
+  ] };
+  assert.equal(parseOverpass(twice).length, 2);
+});

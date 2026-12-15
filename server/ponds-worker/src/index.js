@@ -228,16 +228,15 @@ export function isPond(tags) {
 }
 
 export function parseOverpass(data) {
-  const seen = new Set();
   const out = [];
   for (const el of (data && data.elements) || []) {
     const t = el.tags || {};
     const lat = el.lat ?? (el.center && el.center.lat);
     const lng = el.lon ?? (el.center && el.center.lon);
     if (!t.name || !Number.isFinite(lat) || !Number.isFinite(lng) || !isPond(t)) continue;
-    const key = `${t.name.toLowerCase()}|${lat.toFixed(3)}|${lng.toFixed(3)}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+    // Derselbe Hof ist oft mehrfach erfasst (Teich, Gaststätte, Gelände).
+    const key = t.name.toLowerCase();
+    if (out.some((o) => o.name.toLowerCase() === key && haversineKm(o.lat, o.lng, lat, lng) < 0.5)) continue;
     const street = [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' ');
     const city = [t['addr:postcode'], t['addr:city']].filter(Boolean).join(' ');
     out.push({
