@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kescher/data/knots.dart';
 import 'package:kescher/data/rigs_catalog.dart';
 import 'package:kescher/data/species_catalog.dart';
+import 'package:kescher/widgets/rig_diagram.dart';
 
 void main() {
   test('Montagen sind vollständig und eindeutig', () {
@@ -11,6 +13,38 @@ void main() {
       expect(r.steps, isNotEmpty, reason: r.id);
       expect(r.whenToUse, isNotEmpty, reason: r.id);
       expect(r.summary, isNotEmpty, reason: r.id);
+      expect(r.mistakes, isNotEmpty, reason: 'Häufige Fehler fehlen: ${r.id}');
+      expect(r.parts.first.kind, RigPartKind.mainLine, reason: r.id);
+      for (final p in r.parts) {
+        expect(p.label, isNotEmpty, reason: r.id);
+        // Eine Variante pro Bild: Alternativen gehören in Rig.variants.
+        expect(p.label.toLowerCase(), isNot(contains('oder stahl')), reason: '${r.id}: ${p.label}');
+        expect(p.explanation, isNotEmpty, reason: '${r.id}: ${p.label}');
+      }
+      for (final k in r.knots) {
+        expect(findKnot(k), isNotNull, reason: '${r.id}: Knoten $k');
+      }
+    }
+  });
+
+  test('Bauschritte verweisen nur auf vorhandene Bauteile', () {
+    final ref = RegExp(r'#(\d+)');
+    for (final r in rigCatalog) {
+      final used = <int>{};
+      for (final s in r.steps) {
+        for (final m in ref.allMatches(s)) {
+          final n = int.parse(m[1]!);
+          expect(n, inInclusiveRange(1, r.parts.length), reason: '${r.id}: $s');
+          used.add(n);
+        }
+      }
+      expect(used, isNotEmpty, reason: '${r.id}: Schritte nennen keine Bauteile');
+    }
+  });
+
+  test('Nahansicht nur, wo es einen Haken oder Köder zu zeigen gibt', () {
+    for (final r in rigCatalog.where((r) => r.detail != null)) {
+      expect(RigCloseUp.available(r), isTrue, reason: r.id);
     }
   });
 

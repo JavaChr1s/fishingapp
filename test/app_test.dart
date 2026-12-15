@@ -20,6 +20,7 @@ import 'package:kescher/services/regulation_repository.dart';
 import 'package:kescher/services/storage.dart';
 import 'package:kescher/services/weather_service.dart';
 import 'package:kescher/state/providers.dart';
+import 'package:kescher/widgets/rig_diagram.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FakeLocation extends LocationService {
@@ -273,8 +274,22 @@ void main() {
     expect(find.text('Gummifisch am Jigkopf'), findsOneWidget);
     await tester.tap(find.text('Gummifisch am Jigkopf'));
     await tester.pumpAndSettle();
-    expect(find.text('So baust du sie'), findsOneWidget);
-    await tester.dragUntilVisible(find.text('Fängt vor allem'), find.byType(ListView).last, const Offset(0, -400));
+    expect(find.text('Aufbau'), findsOneWidget);
+    expect(find.byType(RigDiagram), findsOneWidget);
+    final list = find.byType(ListView).last;
+    await tester.dragUntilVisible(find.text('Das brauchst du'), list, const Offset(0, -300));
+    await tester.dragUntilVisible(find.text('Je nach Gewässer anders'), list, const Offset(0, -300));
+    await tester.dragUntilVisible(find.byType(RigCloseUp), list, const Offset(0, -300));
+    await tester.dragUntilVisible(find.text('So baust du sie'), list, const Offset(0, -300));
+    expect(find.byType(RigNumber), findsWidgets);
+    await tester.dragUntilVisible(find.text('Albright-Knoten'), list, const Offset(0, -300));
+    await tester.ensureVisible(find.text('Albright-Knoten'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Albright-Knoten'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Geflecht 15 cm durch die Schlaufe'), findsOneWidget);
+    await tester.dragUntilVisible(find.text('Häufige Fehler'), list, const Offset(0, -300));
+    await tester.dragUntilVisible(find.text('Fängt vor allem'), list, const Offset(0, -400));
     final zanderTile = find.widgetWithText(ListTile, 'Zander');
     await tester.dragUntilVisible(zanderTile, find.byType(ListView).last, const Offset(0, -300));
     await tester.ensureVisible(zanderTile);
