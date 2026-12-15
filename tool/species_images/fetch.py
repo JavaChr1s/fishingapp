@@ -175,8 +175,8 @@ def strip_html(s: str) -> str:
 
 def file_info(titles: list[str], width: int) -> list[dict]:
     out = []
-    for i in range(0, len(titles), 40):
-        chunk = titles[i:i + 40]
+    for i in range(0, len(titles), 25):
+        chunk = titles[i:i + 25]
         data = api({
             "action": "query",
             "titles": "|".join(chunk),
@@ -198,7 +198,7 @@ def file_info(titles: list[str], width: int) -> list[dict]:
                 "artist": strip_html(md.get("Artist", {}).get("value", "")),
                 "credit": strip_html(md.get("Credit", {}).get("value", ""))[:300],
                 "date": strip_html(md.get("DateTimeOriginal", {}).get("value", ""))[:80],
-                "description": strip_html(md.get("ImageDescription", {}).get("value", ""))[:300],
+                "description": strip_html(md.get("ImageDescription", {}).get("value", ""))[:600],
                 "mime": ii.get("mime"),
                 "width": ii.get("width"),
                 "height": ii.get("height"),
@@ -212,10 +212,81 @@ def license_ok(lic: str) -> bool:
     return bool(lic) and bool(OK_LICENSE.search(lic.strip())) and not BAD.search(lic)
 
 
-def search(q: str, limit: int = 15) -> list[str]:
-    data = api({"action": "query", "list": "search", "srnamespace": "6",
-                "srsearch": q, "srlimit": str(limit)})
-    return [r["title"] for r in data.get("query", {}).get("search", [])]
+def search(q: str, limit: int = 15, offset: int = 0) -> list[str]:
+    for attempt in range(6):
+        data = api({"action": "query", "list": "search", "srnamespace": "6",
+                    "srsearch": q, "srlimit": str(limit), "sroffset": str(offset)})
+        if "error" in data:
+            print(f"  search error for {q!r}: {data['error'].get('code')}; retry", file=sys.stderr)
+            time.sleep(10 * (attempt + 1))
+            continue
+        return [r["title"] for r in data.get("query", {}).get("search", [])]
+    return []
+
+
+def category_files(cat: str, depth: int = 1) -> list[str]:
+    files: list[str] = []
+    cont: dict = {}
+    subcats: list[str] = []
+    while True:
+        data = api({"action": "query", "list": "categorymembers", "cmtitle": cat,
+                    "cmtype": "file|subcat", "cmlimit": "500", **cont})
+        for m in data.get("query", {}).get("categorymembers", []):
+            (subcats if m["ns"] == 14 else files).append(m["title"])
+        if "continue" not in data:
+            break
+        cont = {"cmcontinue": data["continue"]["cmcontinue"]}
+    if depth > 0:
+        for sc in subcats:
+            files += category_files(sc, depth - 1)
+    return files
+
+
+WORK_CATEGORIES = [
+    "Category:Ökonomische Naturgeschichte der Fische Deutschlands",
+    "Category:Allgemeine Naturgeschichte der Fische",
+    "Category:Ichthyologie, ou Histoire naturelle des poissons",
+    "Category:Unsere Süßwasserfische",
+    "Category:Marcus Elieser Bloch",
+]
+WORK_SEARCHES = [
+    'intitle:"Unsere Süßwasserfische"',
+    'intitle:"Naturgeschichte der Fische"',
+    'intitle:"Ichthyologie" Bloch',
+    'intitle:"Die Süßwasserfische"',
+    'intitle:"Süsswasserfische"',
+]
+
+
+def works() -> None:
+    """Lädt Vorschaubilder ganzer historischer Tafelwerke (Bloch u. a.),
+    damit die Tafeln den Arten von Hand zugeordnet werden können."""
+    titles: list[str] = []
+    for cat in WORK_CATEGORIES:
+        found = category_files(cat)
+        print(f"{cat}: {len(found)} files", flush=True)
+        titles += [t for t in found if t not in titles]
+    for q in WORK_SEARCHES:
+        found: list[str] = []
+        for off in range(0, 300, 100):
+            page = search(q, 100, off)
+            found += page
+            if len(page) < 100:
+                break
+        print(f"{q}: {len(found)} files", flush=True)
+        titles += [t for t in found if t not in titles]
+    titles = [t for t in titles if not SKIP_TITLE.search(t)]
+    print(f"total {len(titles)} files", flush=True)
+    infos = [i for i in file_info(titles, 240) if license_ok(i["license"])]
+    out_dir = HERE / "works"
+    for n, info in enumerate(infos):
+        if info["thumb"]:
+            dest = out_dir / f"{n:04d}.jpg"
+            if not dest.exists():
+                download(info["thumb"], dest)
+            info["file"] = str(dest.relative_to(HERE))
+    (HERE / "works.json").write_text(json.dumps(infos, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"saved {len(infos)} plates")
 
 
 def candidates() -> None:
@@ -284,4 +355,4 @@ def fetch() -> None:
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "candidates"
-    {"candidates": candidates, "fetch": fetch}[mode]()
+    {"candidates": candidates, "fetch": fetch, "works": works}[mode]()

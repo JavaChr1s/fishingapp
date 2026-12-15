@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Stellt die geladenen Fischtafeln frei und erzeugt die App-Assets.
+
+    python3 tool/species_images/process.py [art_id ...]
+
+Eingabe:  tool/species_images/raw/<id>.jpg + raw/credits.json (von fetch.py)
+          tool/species_images/adjust.json (optionale Handkorrekturen je Art)
+Ausgabe:  assets/species_images/<id>.webp   (freigestellt, Kopf zeigt nach rechts)
+          assets/species_images/CREDITS.md  (Bildnachweise für Menschen)
+          lib/data/species_images.g.dart    (Bildnachweise für die App)
+
+adjust.json, alle Felder optional:
+  {"hecht": {"crop": [x0, y0, x1, y1],   # Ausschnitt in Anteilen 0..1 vor dem Freistellen
+             "flip": true,               # horizontal spiegeln (Kopf soll nach rechts zeigen)
+             "threshold": 40,            # Farbabstand zum Papier, ab dem ein Pixel zum Fisch zählt
+             "keep": 1,                  # Anzahl der größten Bildteile, die erhalten bleiben
+             "skip": true}}              # Art nicht verwenden
+Benötigt: pillow, numpy, scipy.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageFilter
+from scipy import ndimage
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+RAW = HERE / "raw"
+OUT = ROOT / "assets" / "species_images"
+DART = ROOT / "lib" / "data" / "species_images.g.dart"
+MAX_W, MAX_H = 900, 520
+
+
+def to_lab(rgb: np.ndarray) -> np.ndarray:
+    """sRGB (0..255) nach CIE-Lab, damit Farbabstände der Wahrnehmung entsprechen."""
+    c = rgb / 255.0
+    c = np.where(c > 0.04045, ((c + 0.055) / 1.055) ** 2.4, c / 12.92)
+    m = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]])
+    xyz = c @ m.T / np.array([0.95047, 1.0, 1.08883])
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    lab = np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+    return lab
+
+
+def cutout(img: Image.Image, threshold: float, keep: int) -> Image.Image:
+    rgb = np.asarray(img.convert("RGB"), dtype=np.float64)
+    h, w, _ = rgb.shape
+    lab = to_lab(rgb)
+    b = max(4, min(h, w) // 60)
+    border = np.concatenate([lab[:b].reshape(-1, 3), lab[-b:].reshape(-1, 3),
+                             lab[:, :b].reshape(-1, 3), lab[:, -b:].reshape(-1, 3)])
+    paper = np.median(border, axis=0)
+    dist = np.linalg.norm(lab - paper, axis=-1)
+    mask = dist > threshold
+    # Feine Schraffuren verbinden, Löcher (helle Bauchpartien) schließen.
+    k = max(2, min(h, w) // 250)
+    mask = ndimage.binary_closing(mask, structure=np.ones((3, 3)), iterations=k)
+    mask = ndimage.binary_fill_holes(mask)
+    mask = ndimage.binary_opening(mask, structure=np.ones((3, 3)), iterations=max(1, k // 2))
+    labels, n = ndimage.label(mask)
+    if n == 0:
+        raise ValueError("kein Motiv gefunden")
+    sizes = ndimage.sum(mask, labels, range(1, n + 1))
+    order = np.argsort(sizes)[::-1]
+    biggest = sizes[order[0]]
+    kept = [i + 1 for i in order[:keep] if sizes[i] > biggest * 0.04]
+    mask = np.isin(labels, kept)
+    mask = ndimage.binary_fill_holes(mask)
+    ys, xs = np.where(mask)
+    pad = max(6, min(h, w) // 100)
+    y0, y1 = max(0, ys.min() - pad), min(h, ys.max() + pad + 1)
+    x0, x1 = max(0, xs.min() - pad), min(w, xs.max() + pad + 1)
+    alpha = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))
+    rgba = img.convert("RGB").copy()
+    rgba.putalpha(alpha)
+    return rgba.crop((x0, y0, x1, y1))
+
+
+def year_of(*texts: str) -> str:
+    for t in texts:
+        m = re.search(r"\b(1[5-9]\d\d|20[0-2]\d)\b", t or "")
+        if m:
+            return m.group(1)
+    return ""
+
+
+def clean_title(title: str) -> str:
+    t = re.sub(r"^File:", "", title)
+    t = re.sub(r"\.(jpe?g|png)$", "", t, flags=re.I)
+    return t.replace("_", " ").strip()
+
+
+def clean_artist(artist: str) -> str:
+    a = re.sub(r"\s+", " ", artist or "").strip()
+    a = re.sub(r"(?i)^(author|artist|creator)\s*:?\s*", "", a)
+    a = re.sub(r"(?i)\s*\(?\s*(\d{4})\s*[-–]\s*(\d{4})\s*\)?", "", a)  # Lebensdaten
+    a = re.sub(r"(?i)\bdescription\b.*$", "", a).strip(" ,;")
+    return a[:120] or "Unbekannt"
+
+
+def dart_str(s: str) -> str:
+    return "'" + s.replace("\\", "\\\\").replace("'", "\\'").replace("$", "\\$") + "'"
+
+
+def main(only: list[str]) -> None:
+    credits = json.loads((RAW / "credits.json").read_text(encoding="utf-8"))
+    adjust_file = HERE / "adjust.json"
+    adjust = json.loads(adjust_file.read_text(encoding="utf-8")) if adjust_file.exists() else {}
+    OUT.mkdir(parents=True, exist_ok=True)
+    entries = {}
+    for sid, info in sorted(credits.items()):
+        a = adjust.get(sid, {})
+        src = RAW / f"{sid}.jpg"
+        dest = OUT / f"{sid}.webp"
+        if a.get("skip") or not src.exists():
+            dest.unlink(missing_ok=True)
+            continue
+        if not only or sid in only:
+            img = Image.open(src)
+            img.load()
+            if "crop" in a:
+                x0, y0, x1, y1 = a["crop"]
+                W, H = img.size
+                img = img.crop((int(x0 * W), int(y0 * H), int(x1 * W), int(y1 * H)))
+            out = cutout(img, a.get("threshold", 32), a.get("keep", 1))
+            if a.get("flip"):
+                out = out.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            out.thumbnail((MAX_W, MAX_H), Image.Resampling.LANCZOS)
+            out.save(dest, "WEBP", quality=84, method=6)
+            print(f"{sid}: {out.size[0]}x{out.size[1]} {dest.stat().st_size // 1024} KB")
+        with Image.open(dest) as im:
+            aspect = im.size[0] / im.size[1]
+        entries[sid] = {
+            "author": clean_artist(info.get("artist", "")),
+            "work": clean_title(info["title"]),
+            "year": year_of(info.get("date", ""), info.get("title", ""), info.get("description", "")),
+            "license": info.get("license", ""),
+            "licenseUrl": info.get("licenseUrl", ""),
+            "sourceUrl": info.get("page", ""),
+            "aspect": round(aspect, 3),
+        }
+    write_dart(entries)
+    write_md(entries)
+
+
+def write_dart(entries: dict) -> None:
+    lines = [
+        "// GENERIERT von tool/species_images/process.py – nicht von Hand bearbeiten.",
+        "import '../models/species_image.dart';",
+        "",
+        "const Map<String, SpeciesImage> speciesImages = {",
+    ]
+    for sid, e in entries.items():
+        lines += [
+            f"  {dart_str(sid)}: SpeciesImage(",
+            f"    speciesId: {dart_str(sid)},",
+            f"    author: {dart_str(e['author'])},",
+            f"    work: {dart_str(e['work'])},",
+            f"    year: {dart_str(e['year'])},",
+            f"    license: {dart_str(e['license'])},",
+            f"    licenseUrl: {dart_str(e['licenseUrl'])},",
+            f"    sourceUrl: {dart_str(e['sourceUrl'])},",
+            f"    aspect: {e['aspect']},",
+            "  ),",
+        ]
+    lines += ["};", ""]
+    DART.write_text("\n".join(lines), encoding="utf-8")
+
+
+def write_md(entries: dict) -> None:
+    lines = [
+        "# Bildnachweise Fischtafeln",
+        "",
+        "Erzeugt von `tool/species_images/process.py`. Die Tafeln stammen von Wikimedia Commons,",
+        "wurden freigestellt (Hintergrund entfernt), zugeschnitten und verkleinert.",
+        "",
+        "| Art | Urheber | Jahr | Lizenz | Quelle |",
+        "|---|---|---|---|---|",
+    ]
+    for sid, e in entries.items():
+        lines.append(f"| {sid} | {e['author']} | {e['year']} | {e['license']} | [{e['work']}]({e['sourceUrl']}) |")
+    (OUT / "CREDITS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
