@@ -94,8 +94,18 @@ enum RatingStatus {
 }
 
 class PondSearchResult {
-  const PondSearchResult({required this.ponds, required this.ratings, required this.centerLat, required this.centerLng, required this.radiusKm});
+  const PondSearchResult({
+    required this.ponds,
+    required this.ratings,
+    required this.centerLat,
+    required this.centerLng,
+    required this.radiusKm,
+    this.osmFailed = false,
+  });
   final List<Pond> ponds;
+  /// Der Worker hat die OpenStreetMap-Liste nicht bekommen. Eine leere Liste
+  /// heißt dann nicht „hier gibt es keine Teiche“.
+  final bool osmFailed;
   final RatingStatus ratings;
   final double centerLat;
   final double centerLng;

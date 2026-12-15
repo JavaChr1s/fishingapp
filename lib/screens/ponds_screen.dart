@@ -238,7 +238,11 @@ class _PondsViewState extends ConsumerState<PondsView> {
               padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
               child: Text(
                 ponds.isEmpty
-                    ? 'Keine Teiche gefunden. Vergrößere den Umkreis oder senke die Sterne.'
+                    ? (res.ponds.isEmpty && res.osmFailed
+                        ? 'Die Teichliste ist gerade nicht erreichbar. Bitte versuche es in ein paar Minuten noch einmal.'
+                        : res.ponds.isEmpty
+                            ? 'Keine Teiche im Umkreis gefunden. Vergrößere den Umkreis.'
+                            : 'Kein Teich passt zum Filter. Vergrößere den Umkreis oder senke die Sterne.')
                     : '${ponds.length} ${ponds.length == 1 ? 'Teich' : 'Teiche'} im Umkreis von ${_radiusKm.round()} km',
                 style: theme.textTheme.bodyMedium,
               ),

@@ -69,6 +69,7 @@ class PondService {
       centerLat: lat,
       centerLng: lng,
       radiusKm: radiusKm,
+      osmFailed: j['osm'] == 'error',
     );
   }
 }
