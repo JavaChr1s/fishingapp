@@ -1,0 +1,243 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../core/app_info.dart';
+import '../models/app_data.dart';
+import '../models/catch_entry.dart';
+import '../models/federal_state.dart';
+import '../models/license_document.dart';
+import '../models/regulation.dart';
+import '../models/spot.dart';
+import '../models/weather.dart';
+import '../services/bite_forecast.dart';
+import '../services/location_service.dart';
+import '../services/notification_service.dart';
+import '../services/premium_service.dart';
+import '../services/regulation_repository.dart';
+import '../services/storage.dart';
+import '../services/weather_service.dart';
+
+const _uuid = Uuid();
+String newId() => _uuid.v4();
+
+/// Uhr, in Tests überschreibbar.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+// ------------------------------------------------------------------ Speicher & Daten
+
+final appRepositoryProvider = Provider<AppRepository>((ref) => AppRepository(createDefaultStore()));
+
+final appDataProvider = AsyncNotifierProvider<AppDataNotifier, AppData>(AppDataNotifier.new);
+
+class AppDataNotifier extends AsyncNotifier<AppData> {
+  @override
+  Future<AppData> build() => ref.read(appRepositoryProvider).load();
+
+  AppData get _data => state.value ?? const AppData();
+
+  Future<void> _commit(AppData next) async {
+    state = AsyncData(next);
+    await ref.read(appRepositoryProvider).save(next);
+  }
+
+  Future<void> upsertCatch(CatchEntry c) async {
+    final list = [..._data.catches];
+    final i = list.indexWhere((e) => e.id == c.id);
+    if (i >= 0) {
+      list[i] = c;
+    } else {
+      list.add(c);
+    }
+    list.sort((a, b) => b.time.compareTo(a.time));
+    await _commit(_data.copyWith(catches: list));
+  }
+
+  Future<void> deleteCatch(String id) =>
+      _commit(_data.copyWith(catches: _data.catches.where((c) => c.id != id).toList()));
+
+  Future<void> upsertSpot(Spot s) async {
+    final list = [..._data.spots];
+    final i = list.indexWhere((e) => e.id == s.id);
+    if (i >= 0) {
+      list[i] = s;
+    } else {
+      list.add(s);
+    }
+    list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    await _commit(_data.copyWith(spots: list));
+  }
+
+  Future<void> deleteSpot(String id) => _commit(_data.copyWith(
+        spots: _data.spots.where((s) => s.id != id).toList(),
+        catches: [for (final c in _data.catches) c.spotId == id ? c.copyWith(clearSpot: true) : c],
+      ));
+
+  Future<void> upsertDocument(LicenseDocument d) async {
+    final list = [..._data.documents];
+    final i = list.indexWhere((e) => e.id == d.id);
+    if (i >= 0) {
+      list[i] = d;
+    } else {
+      list.add(d);
+    }
+    await _commit(_data.copyWith(documents: list));
+  }
+
+  Future<void> deleteDocument(String id) =>
+      _commit(_data.copyWith(documents: _data.documents.where((d) => d.id != id).toList()));
+
+  Future<void> updateSettings(AppSettings Function(AppSettings) change) =>
+      _commit(_data.copyWith(settings: change(_data.settings)));
+
+  Future<void> replaceAll(AppData data) => _commit(data);
+}
+
+final settingsProvider = Provider<AppSettings>((ref) => ref.watch(appDataProvider).value?.settings ?? const AppSettings());
+
+final catchesProvider = Provider<List<CatchEntry>>((ref) => ref.watch(appDataProvider).value?.catches ?? const []);
+
+final spotsProvider = Provider<List<Spot>>((ref) => ref.watch(appDataProvider).value?.spots ?? const []);
+
+final spotMapProvider = Provider<Map<String, Spot>>((ref) => {for (final s in ref.watch(spotsProvider)) s.id: s});
+
+final documentsProvider =
+    Provider<List<LicenseDocument>>((ref) => ref.watch(appDataProvider).value?.documents ?? const []);
+
+final homeStateProvider = Provider<FederalState?>((ref) => FederalState.fromCode(ref.watch(settingsProvider).homeStateCode));
+
+// ------------------------------------------------------------------ Regeln
+
+final regulationRepositoryProvider = Provider<RegulationRepository>((ref) => RegulationRepository());
+
+final regulationProvider = FutureProvider.family<StateRegulation, FederalState>(
+  (ref, state) => ref.watch(regulationRepositoryProvider).load(state),
+);
+
+/// Alle 16 Landesregelungen, z. B. für den Bundesländer-Vergleich einer Art.
+final allRegulationsProvider = FutureProvider<List<StateRegulation>>((ref) async {
+  final repo = ref.watch(regulationRepositoryProvider);
+  return Future.wait([for (final s in FederalState.values) repo.load(s)]);
+});
+
+// ------------------------------------------------------------------ Pro
+
+final premiumBackendProvider = Provider<PremiumBackend>((ref) {
+  final backend = createDefaultPremiumBackend();
+  ref.onDispose(backend.dispose);
+  return backend;
+});
+
+final premiumProvider = NotifierProvider<PremiumNotifier, PremiumState>(PremiumNotifier.new);
+
+class PremiumNotifier extends Notifier<PremiumState> {
+  StreamSubscription<PremiumState>? _sub;
+
+  @override
+  PremiumState build() {
+    final backend = ref.watch(premiumBackendProvider);
+    _sub?.cancel();
+    _sub = backend.updates.listen((s) => state = s);
+    ref.onDispose(() => _sub?.cancel());
+    unawaited(backend.init());
+    return backend.state;
+  }
+
+  Future<void> buy(String productId) => ref.read(premiumBackendProvider).buy(productId);
+  Future<void> restore() => ref.read(premiumBackendProvider).restore();
+}
+
+final isProProvider = Provider<bool>((ref) => ref.watch(premiumProvider).isPro);
+
+bool hasFeature(WidgetRef ref, ProFeature f) => ref.watch(isProProvider);
+
+// ------------------------------------------------------------------ Standort
+
+final locationServiceProvider = Provider<LocationService>((ref) => LocationService());
+
+final locationProvider = AsyncNotifierProvider<LocationNotifier, LocationResult?>(LocationNotifier.new);
+
+class LocationNotifier extends AsyncNotifier<LocationResult?> {
+  @override
+  Future<LocationResult?> build() async {
+    final settings = ref.watch(settingsProvider.select((s) => s.useLocation));
+    if (!settings) return null;
+    return ref.read(locationServiceProvider).locate();
+  }
+
+  Future<void> refresh() async {
+    state = const AsyncLoading<LocationResult?>();
+    state = await AsyncValue.guard(() => ref.read(locationServiceProvider).locate());
+  }
+}
+
+/// Position für Wetter und Mondzeiten: GPS oder Hauptstadt des Heimat-Bundeslands.
+final effectivePointProvider = Provider<GeoPoint>((ref) {
+  final loc = ref.watch(locationProvider).value;
+  if (loc != null) return loc.point;
+  final home = ref.watch(homeStateProvider) ?? FederalState.nw;
+  return stateCapitals[home]!;
+});
+
+/// Bundesland, dessen Regeln aktuell gelten. Free: Heimat-Bundesland, Pro: GPS-Erkennung.
+final activeStateProvider = Provider<FederalState?>((ref) {
+  final home = ref.watch(homeStateProvider);
+  if (ref.watch(isProProvider)) {
+    final detected = ref.watch(locationProvider).value?.state;
+    if (detected != null) return detected;
+  }
+  return home;
+});
+
+/// Bundesland, das per GPS erkannt wurde, aber vom Heimat-Bundesland abweicht.
+final otherDetectedStateProvider = Provider<FederalState?>((ref) {
+  final detected = ref.watch(locationProvider).value?.state;
+  final home = ref.watch(homeStateProvider);
+  return detected != null && detected != home ? detected : null;
+});
+
+// ------------------------------------------------------------------ Wetter & Prognose
+
+final weatherServiceProvider = Provider<WeatherService>((ref) => WeatherService());
+
+final weatherForecastProvider = FutureProvider<WeatherForecast?>((ref) async {
+  final p = ref.watch(effectivePointProvider);
+  try {
+    return await ref.watch(weatherServiceProvider).hourly(p.latitude, p.longitude);
+  } catch (_) {
+    return null; // offline: Prognose ohne Wetter
+  }
+});
+
+final currentWeatherProvider = Provider<WeatherSnapshot?>((ref) {
+  final f = ref.watch(weatherForecastProvider).value;
+  return f?.at(ref.watch(clockProvider)());
+});
+
+final biteForecastProvider = Provider.family<BiteForecast, DateTime>((ref, day) {
+  final p = ref.watch(effectivePointProvider);
+  final weather = ref.watch(weatherForecastProvider).value;
+  return const BiteForecaster().forecast(day, p.latitude, p.longitude, weather: weather);
+});
+
+// ------------------------------------------------------------------ Erinnerungen
+
+final notificationServiceProvider = Provider<NotificationService>((ref) => NotificationService());
+
+/// Plant Erinnerungen neu, wenn sich Dokumente, Lieblingsarten oder das Bundesland ändern.
+final reminderSyncProvider = FutureProvider<int>((ref) async {
+  final settings = ref.watch(settingsProvider);
+  final docs = ref.watch(isProProvider) ? ref.watch(documentsProvider) : const <LicenseDocument>[];
+  final home = ref.watch(homeStateProvider);
+  StateRegulation? reg;
+  if (home != null && settings.seasonReminders) reg = await ref.watch(regulationProvider(home).future);
+  final planned = const ReminderPlanner().plan(
+    now: ref.read(clockProvider)(),
+    documents: docs,
+    regulation: reg,
+    favoriteSpecies: settings.favoriteSpecies,
+  );
+  await ref.read(notificationServiceProvider).reschedule(planned);
+  return planned.length;
+});

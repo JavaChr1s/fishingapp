@@ -1,0 +1,57 @@
+# Geldverdienen mit Kescher
+
+## Entscheidung: Freemium + Pro, keine Werbung
+
+| Plan | Preis | Hinweis |
+|---|---|---|
+| Pro jährlich | **17,99 €** | 7 Tage kostenlos testen, als „Beliebt“ hervorgehoben (≈ 1,50 €/Monat, −50 % ggü. monatlich) |
+| Pro monatlich | 2,99 € | Anker, damit das Jahresabo günstig wirkt |
+| Pro lebenslang | 44,99 € | Einmalkauf für Abo-Muffel (≈ 2,5 Jahresabos) |
+
+Preise und Produkt-IDs stehen nur in `lib/core/app_info.dart` (`ProProducts`).
+
+### Warum so
+
+- **Fishbrain** (Marktführer) wird in Bewertungen vor allem für die Paywall kritisiert: Fangorte
+  und Köderdaten hinter teurem Abo, dazu Datenschutzsorgen beim Teilen von Spots. Kescher macht das
+  Fangbuch komplett kostenlos und speichert alles lokal.
+- **Deutsche Apps** (Fishing Plus, AngelStratege, HookBook u. a.) haben entweder Regeln *oder* ein
+  Fangbuch – keine verknüpft beides. Genau das ist unser Alleinstellungsmerkmal: Die Warnung kommt
+  im Moment des Eintragens („Zurücksetzen! Hecht hat bis 30.04. Schonzeit“).
+- Viele Nutzer wünschen sich eine **Einmalkauf-Option**; sie senkt Abo-Widerstand und bringt sofort Umsatz.
+- **Keine Werbung**: Angler nutzen die App am Wasser, oft mit nassen Händen und schlechtem Netz.
+  Werbung wirkt dort billig und kostet Bewertungen. Bei der zu erwartenden Reichweite brächte sie
+  zudem nur wenige Euro pro 1.000 Nutzer und Monat.
+
+### Was Pro attraktiv macht (Upgrade-Momente)
+
+1. **Urlaub / anderes Bundesland**: Die App erkennt per GPS, dass man woanders ist, und bietet Pro an.
+2. **Gewässerordnung**: Vereinsmaße sind oft strenger als das Landesrecht → „Eigene Gewässerregeln“.
+3. **Jahresende**: Viele Vereine verlangen eine Fangmeldung → PDF mit einem Tipp.
+4. **Ab ca. 10 Fängen**: Die Statistik zeigt „deine beste Uhrzeit / dein bester Köder“ als Vorschau.
+5. **Fischereischein läuft ab**: Dokumente mit Erinnerung.
+
+## Grobe Rechnung (Annahmen, keine Garantie)
+
+| Annahme | Wert |
+|---|---|
+| Aktive Angler in DE mit Fischereischein | ca. 1,5–2 Mio. |
+| Installationen im 1. Jahr (ohne bezahlte Werbung) | 30.000 |
+| Anteil, der zu Pro wechselt | 4–6 % |
+| Durchschnittserlös je Pro-Nutzer und Jahr (Mix, nach 15 % Store-Gebühr) | ca. 16 € |
+| **Umsatz Jahr 1** | **ca. 19.000–29.000 €** |
+
+Apple und Google nehmen 15 % im „Small Business Program“ (bis 1 Mio. $ Umsatz) – Antrag stellen!
+
+## Weitere Einnahmequellen (später)
+
+- **Partnerschaften mit Vereinen/Verbänden**: Gewässerordnung als fertiges Regelpaket, Vereins-Lizenz.
+- **Angelkarten-Verkauf** über Partner (z. B. Hejfish, Fischerkarte) gegen Provision.
+- **Affiliate** für Köder aus der Statistik („dein Top-Köder“) – nur dezent, keine Banner.
+
+## Technik Kaufabwicklung
+
+- `in_app_purchase` (Apple StoreKit / Google Play Billing) ist eingebaut, inkl. Wiederherstellen.
+- Abo-Laufzeit wird derzeit lokal geschätzt. **Für den Live-Betrieb empfehlen wir RevenueCat**
+  (bis 2.500 $ Monatsumsatz kostenlos): serverseitige Belegprüfung, Kündigungen, Rabatte, A/B-Tests der Paywall.
+- In der Web-Vorschau und unter Linux wird Pro nur simuliert (`DemoPremiumBackend`).

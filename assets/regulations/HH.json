@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "state": "HH",
+  "name": "Hamburg",
+  "legalBasis": "Hamburgisches Fischerei- und Angelgesetz (HmbFAnG) vom 4. Juni 2019 und Durchführungsverordnung (HmbFAnGDVO) vom 4. Juni 2019, Anlage 1, zuletzt geändert 1. Februar 2022 (laut Sekundärquelle)",
+  "lastChecked": "2026-12-15",
+  "verification": "secondary",
+  "sources": [
+    { "title": "Schonzeiten Hamburg (schonzeiten.de, Sekundärquelle)", "url": "https://schonzeiten.de/schonzeiten-fische-hamburg-angeln-mindestmasse/" }
+  ],
+  "notes": [
+    "Hamburg arbeitet mit Entnahmefenstern und Tagesfangmengen. Alle Werte stammen aus einer Sekundärquelle und müssen gegen Anlage 1 HmbFAnGDVO geprüft werden."
+  ],
+  "rules": [
+    { "species": "aal", "minCm": 45, "maxCm": 75, "dailyLimit": 3, "uncertain": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "aesche", "closed": ["01-01/05-15"], "uncertain": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "bachforelle", "closed": ["10-15/02-15"], "minCm": 20, "maxCm": 40, "uncertain": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "hecht", "closed": ["02-01/05-31"], "minCm": 45, "maxCm": 75, "dailyLimit": 2, "uncertain": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "karpfen", "minCm": 35, "uncertain": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "meerforelle", "closed": ["10-15/02-15"], "minCm": 40, "maxCm": 65, "dailyLimit": 2, "uncertain": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "quappe", "minCm": 30, "maxCm": 50, "dailyLimit": 3, "uncertain": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "rapfen", "minCm": 50, "maxCm": 70, "dailyLimit": 1, "uncertain": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "schleie", "minCm": 25, "maxCm": 45, "uncertain": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "zander", "closed": ["02-01/05-31"], "minCm": 45, "maxCm": 75, "dailyLimit": 2, "uncertain": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "bachneunauge", "protected": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "bitterling", "protected": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "elritze", "protected": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "finte", "protected": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "flussneunauge", "protected": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "groppe", "protected": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "hasel", "protected": true, "uncertain": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "lachs", "protected": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "maifisch", "protected": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "meerneunauge", "protected": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "moderlieschen", "protected": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "nordseeschnaepel", "protected": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "ostseeschnaepel", "protected": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "schlammpeitzger", "protected": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "schmerle", "protected": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "steinbeisser", "protected": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "zwergstichling", "protected": true, "note": "Neunstachliger Stichling", "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "stoer", "protected": true, "ref": "HmbFAnGDVO Anlage 1" },
+    { "species": "zaehrte", "protected": true, "ref": "HmbFAnGDVO Anlage 1" }
+  ]
+}

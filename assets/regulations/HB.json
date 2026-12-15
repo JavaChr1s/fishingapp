@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "state": "HB",
+  "name": "Bremen",
+  "legalBasis": "Bremische Binnenfischereiverordnung (BinnFischVO) vom 12. April 2011; Bremisches Fischereigesetz (BremFiG), zuletzt geändert 13.12.2022 (laut Sekundärquelle)",
+  "lastChecked": "2026-12-15",
+  "verification": "secondary",
+  "sources": [
+    { "title": "Schonzeiten Bremen (schonzeiten.de, Sekundärquelle)", "url": "https://schonzeiten.de/schonzeiten-fische-bremen-angeln-mindestmasse/" },
+    { "title": "Bremische Binnenfischereiverordnung (Fischereiamt Niedersachsen)", "url": "https://fischereiamt.niedersachsen.de/download/205700/Bremische_Binnenfischereiverordnung.pdf.pdf" }
+  ],
+  "notes": [
+    "Alle Werte stammen aus einer Sekundärquelle und müssen gegen die BinnFischVO geprüft werden.",
+    "Raubfischschonzeit 01.02.–15.05.: Angeln mit Spinnködern, Twistern, Blinkern sowie mit Köderfisch(teilen) verboten (§ 3 Abs. 1 BinnFischVO).",
+    "Die Schonzeiten für Bachforelle, Lachs, Meerforelle und Edelkrebs gelten nur für nachweislich besetzte Fische oder bei laufender Bestandsstützung (§ 4 Abs. 2)."
+  ],
+  "rules": [
+    { "species": "aal", "minCm": 45, "uncertain": true, "ref": "BinnFischVO" },
+    { "species": "aesche", "closed": ["03-01/05-15"], "minCm": 35, "uncertain": true, "ref": "BinnFischVO" },
+    { "species": "bachforelle", "minCm": 30, "uncertain": true, "ref": "BinnFischVO" },
+    { "species": "bachforelle", "closed": ["10-15/03-15"], "condition": "Besatzfische bzw. bei Bestandsstützung", "uncertain": true, "ref": "BinnFischVO § 4 Abs. 2" },
+    { "species": "barsch", "closed": ["02-01/05-15"], "minCm": 15, "uncertain": true, "ref": "BinnFischVO § 3" },
+    { "species": "doebel", "minCm": 30, "uncertain": true, "ref": "BinnFischVO" },
+    { "species": "flunder", "minCm": 25, "uncertain": true, "ref": "BinnFischVO" },
+    { "species": "edelkrebs", "minCm": 11, "uncertain": true, "ref": "BinnFischVO" },
+    { "species": "edelkrebs", "closed": ["11-01/06-30"], "condition": "Besatz bzw. bei Bestandsstützung", "uncertain": true, "ref": "BinnFischVO § 4 Abs. 2" },
+    { "species": "hecht", "closed": ["02-01/05-15"], "minCm": 60, "uncertain": true, "ref": "BinnFischVO § 3" },
+    { "species": "lachs", "minCm": 60, "uncertain": true, "ref": "BinnFischVO" },
+    { "species": "lachs", "closed": ["10-15/03-15"], "condition": "Besatzfische bzw. bei Bestandsstützung", "uncertain": true, "ref": "BinnFischVO § 4 Abs. 2" },
+    { "species": "meerforelle", "minCm": 50, "uncertain": true, "ref": "BinnFischVO" },
+    { "species": "meerforelle", "closed": ["10-15/03-15"], "condition": "Besatzfische bzw. bei Bestandsstützung", "uncertain": true, "ref": "BinnFischVO § 4 Abs. 2" },
+    { "species": "quappe", "minCm": 35, "uncertain": true, "ref": "BinnFischVO" },
+    { "species": "rapfen", "minCm": 40, "uncertain": true, "ref": "BinnFischVO" },
+    { "species": "zander", "closed": ["02-01/05-15"], "minCm": 40, "uncertain": true, "ref": "BinnFischVO § 3" },
+    { "species": "bachneunauge", "protected": true, "ref": "BinnFischVO" },
+    { "species": "bitterling", "protected": true, "ref": "BinnFischVO" },
+    { "species": "finte", "protected": true, "ref": "BinnFischVO" },
+    { "species": "flussneunauge", "protected": true, "ref": "BinnFischVO" },
+    { "species": "groppe", "protected": true, "ref": "BinnFischVO" },
+    { "species": "maifisch", "protected": true, "ref": "BinnFischVO" },
+    { "species": "meerneunauge", "protected": true, "ref": "BinnFischVO" },
+    { "species": "nordseeschnaepel", "protected": true, "ref": "BinnFischVO" },
+    { "species": "schlammpeitzger", "protected": true, "ref": "BinnFischVO" },
+    { "species": "schmerle", "protected": true, "ref": "BinnFischVO" },
+    { "species": "schneider", "protected": true, "ref": "BinnFischVO" },
+    { "species": "steinbeisser", "protected": true, "ref": "BinnFischVO" },
+    { "species": "stoer", "protected": true, "ref": "BinnFischVO" },
+    { "species": "zaehrte", "protected": true, "ref": "BinnFischVO" }
+  ]
+}

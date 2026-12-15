@@ -1,0 +1,39 @@
+/// Zentrale App-Konstanten. Name, Preise und Produkt-IDs werden nur hier geändert.
+class AppInfo {
+  static const name = 'Kescher';
+  static const tagline = 'Das Fangbuch, das die Regeln kennt';
+  static const supportEmail = 'support@example.com'; // TODO: vor Release echte Adresse eintragen
+  static const privacyUrl = 'https://example.com/datenschutz'; // TODO: Datenschutzerklärung veröffentlichen
+  static const termsUrl = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+}
+
+/// In-App-Käufe. Die IDs müssen identisch in App Store Connect bzw. Google Play angelegt werden.
+class ProProducts {
+  static const monthly = 'kescher_pro_monthly';
+  static const yearly = 'kescher_pro_yearly';
+  static const lifetime = 'kescher_pro_lifetime';
+  static const all = {monthly, yearly, lifetime};
+
+  /// Anzeigepreise, falls der Store (noch) keine Preise liefert, z. B. in der Vorschau.
+  static const fallbackPrices = {
+    monthly: '2,99 €',
+    yearly: '17,99 €',
+    lifetime: '44,99 €',
+  };
+
+  static const trialDays = 7;
+}
+
+/// Funktionen, die Pro benötigen. Alles andere ist kostenlos.
+enum ProFeature {
+  allStates('Alle 16 Bundesländer & automatische Erkennung per GPS'),
+  waterRules('Eigene Gewässerregeln (Verein, Gastkarte)'),
+  insights('Auswertungen: Uhrzeit, Mond, Luftdruck, Köder'),
+  forecast('7-Tage-Beißprognose mit Luftdruckkurve'),
+  documents('Fischereischein & Angelkarten mit Ablauf-Erinnerung'),
+  export('Fangmeldung als PDF & Export für Excel (CSV)'),
+  map('Private Fangkarte');
+
+  const ProFeature(this.label);
+  final String label;
+}

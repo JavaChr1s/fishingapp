@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "state": "TH",
+  "name": "Thüringen",
+  "legalBasis": "Thüringer Fischereiverordnung (ThürFischVO) vom 11. Oktober 1994, zuletzt geändert 11. August 2020; Thüringer Fischereigesetz (ThürFischG) vom 18. September 2008 (laut Sekundärquelle)",
+  "lastChecked": "2026-12-15",
+  "verification": "secondary",
+  "sources": [
+    { "title": "Schonzeiten Thüringen (schonzeiten.de, Sekundärquelle)", "url": "https://schonzeiten.de/schonzeiten-fische-thueringen-angeln-mindestmasse/" }
+  ],
+  "notes": [
+    "Alle Werte stammen aus einer Sekundärquelle und müssen gegen die ThürFischVO (landesrecht.thueringen.de) geprüft werden.",
+    "Ganzjährig geschützt sind auch Edel-, Stein- und Galizischer Flusskrebs sowie alle heimischen Großmuscheln."
+  ],
+  "rules": [
+    { "species": "aal", "minCm": 45, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "aesche", "closed": ["02-01/05-31"], "minCm": 30, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "bachforelle", "closed": ["10-01/03-31"], "minCm": 25, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "bachsaibling", "closed": ["10-01/03-31"], "minCm": 25, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "doebel", "minCm": 25, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "hasel", "closed": ["04-01/05-31"], "minCm": 20, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "hecht", "closed": ["02-15/04-30"], "minCm": 45, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "karpfen", "minCm": 35, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "regenbogenforelle", "minCm": 25, "uncertain": true, "ref": "ThürFischVO § 2" },
+    { "species": "regenbogenforelle", "closed": ["10-01/03-31"], "condition": "wenn Bach- und Regenbogenforelle gemeinsam in einer Fließgewässerregion vorkommen", "uncertain": true, "ref": "ThürFischVO § 2" },
+    { "species": "rotfeder", "minCm": 15, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "schleie", "minCm": 25, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "wels", "minCm": 50, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "zander", "closed": ["04-01/05-31"], "minCm": 45, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "aland", "protected": true, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "barbe", "protected": true, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "lachs", "protected": true, "ref": "ThürFischVO" },
+    { "species": "meerforelle", "protected": true, "ref": "ThürFischVO" },
+    { "species": "nase", "protected": true, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "quappe", "protected": true, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "rapfen", "protected": true, "uncertain": true, "ref": "ThürFischVO" },
+    { "species": "bachneunauge", "protected": true, "ref": "ThürFischVO" },
+    { "species": "flussneunauge", "protected": true, "ref": "ThürFischVO" },
+    { "species": "bitterling", "protected": true, "ref": "ThürFischVO" },
+    { "species": "groppe", "protected": true, "ref": "ThürFischVO" },
+    { "species": "schlammpeitzger", "protected": true, "ref": "ThürFischVO" },
+    { "species": "schneider", "protected": true, "ref": "ThürFischVO" },
+    { "species": "steinbeisser", "protected": true, "ref": "ThürFischVO" },
+    { "species": "zwergstichling", "protected": true, "note": "Neunstachliger Stichling", "ref": "ThürFischVO" },
+    { "species": "stoer", "protected": true, "ref": "ThürFischVO" },
+    { "species": "zaehrte", "protected": true, "ref": "ThürFischVO" },
+    { "species": "edelkrebs", "protected": true, "ref": "ThürFischVO" },
+    { "species": "steinkrebs", "protected": true, "ref": "ThürFischVO" }
+  ]
+}

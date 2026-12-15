@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "state": "ST",
+  "name": "Sachsen-Anhalt",
+  "legalBasis": "Verordnung zur Durchführung des Fischereigesetzes (DVO-FischG) vom 11. Januar 1994, zuletzt geändert 27. August 2020; Fischereigesetz (FischG) LSA (laut Sekundärquelle)",
+  "lastChecked": "2026-12-15",
+  "verification": "secondary",
+  "sources": [
+    { "title": "Schonzeiten Sachsen-Anhalt (schonzeiten.de, Sekundärquelle)", "url": "https://schonzeiten.de/schonzeiten-fische-sachsen-anhalt-angeln-mindestmasse/" }
+  ],
+  "notes": [
+    "Alle Werte stammen aus einer Sekundärquelle und müssen gegen die DVO-FischG geprüft werden.",
+    "Der Fang besonders geschützter Krebse und Muscheln ist verboten (§ 2 Abs. 1 DVO-FischG, BArtSchV)."
+  ],
+  "rules": [
+    { "species": "aal", "minCm": 50, "uncertain": true, "ref": "DVO-FischG" },
+    { "species": "aesche", "closed": ["12-01/05-15"], "minCm": 30, "uncertain": true, "ref": "DVO-FischG" },
+    { "species": "bachforelle", "closed": ["09-15/03-31"], "minCm": 25, "uncertain": true, "ref": "DVO-FischG" },
+    { "species": "barbe", "closed": ["04-01/06-30"], "minCm": 45, "uncertain": true, "ref": "DVO-FischG" },
+    { "species": "grosse_maraene", "minCm": 30, "uncertain": true, "ref": "DVO-FischG" },
+    { "species": "hecht", "closed": ["02-15/04-30"], "minCm": 50, "uncertain": true, "ref": "DVO-FischG" },
+    { "species": "karpfen", "minCm": 35, "uncertain": true, "ref": "DVO-FischG" },
+    { "species": "kleine_maraene", "minCm": 12, "uncertain": true, "ref": "DVO-FischG" },
+    { "species": "quappe", "minCm": 30, "uncertain": true, "ref": "DVO-FischG" },
+    { "species": "rapfen", "minCm": 40, "uncertain": true, "ref": "DVO-FischG" },
+    { "species": "regenbogenforelle", "minCm": 25, "uncertain": true, "ref": "DVO-FischG" },
+    { "species": "schleie", "minCm": 25, "uncertain": true, "ref": "DVO-FischG" },
+    { "species": "zaehrte", "minCm": 30, "uncertain": true, "ref": "DVO-FischG" },
+    { "species": "zander", "closed": ["02-15/05-31"], "minCm": 50, "uncertain": true, "ref": "DVO-FischG" },
+    { "species": "bachneunauge", "protected": true, "ref": "DVO-FischG" },
+    { "species": "bitterling", "protected": true, "ref": "DVO-FischG" },
+    { "species": "elritze", "protected": true, "ref": "DVO-FischG" },
+    { "species": "finte", "protected": true, "ref": "DVO-FischG" },
+    { "species": "flussneunauge", "protected": true, "ref": "DVO-FischG" },
+    { "species": "groppe", "protected": true, "ref": "DVO-FischG" },
+    { "species": "lachs", "protected": true, "ref": "DVO-FischG" },
+    { "species": "maifisch", "protected": true, "ref": "DVO-FischG" },
+    { "species": "meerforelle", "protected": true, "ref": "DVO-FischG" },
+    { "species": "meerneunauge", "protected": true, "ref": "DVO-FischG" },
+    { "species": "moderlieschen", "protected": true, "ref": "DVO-FischG" },
+    { "species": "nase", "protected": true, "ref": "DVO-FischG" },
+    { "species": "nordseeschnaepel", "protected": true, "ref": "DVO-FischG" },
+    { "species": "schlammpeitzger", "protected": true, "ref": "DVO-FischG" },
+    { "species": "schmerle", "protected": true, "ref": "DVO-FischG" },
+    { "species": "schneider", "protected": true, "ref": "DVO-FischG" },
+    { "species": "steinbeisser", "protected": true, "ref": "DVO-FischG" },
+    { "species": "stoer", "protected": true, "ref": "DVO-FischG" },
+    { "species": "weissflossengruendling", "protected": true, "ref": "DVO-FischG" }
+  ]
+}

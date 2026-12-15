@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "state": "SL",
+  "name": "Saarland",
+  "legalBasis": "Landesfischereiordnung (LFO) vom 5. Februar 2020, zuletzt geändert 8. Dezember 2021; Saarländisches Fischereigesetz (SFischG) (laut Sekundärquelle)",
+  "lastChecked": "2026-12-15",
+  "verification": "secondary",
+  "sources": [
+    { "title": "Schonzeiten Saarland (schonzeiten.de, Sekundärquelle)", "url": "https://schonzeiten.de/schonzeiten-fische-saarland-angeln-mindestmasse/" }
+  ],
+  "notes": [
+    "Alle Werte stammen aus einer Sekundärquelle mit erkennbaren Lücken (z. B. Lachs, Maifisch). Bitte vollständig gegen die LFO prüfen."
+  ],
+  "rules": [
+    { "species": "aal", "minCm": 50, "uncertain": true, "ref": "LFO" },
+    { "species": "aesche", "closed": ["03-01/04-30"], "minCm": 30, "uncertain": true, "ref": "LFO" },
+    { "species": "bachforelle", "closed": ["10-01/03-31"], "minCm": 25, "uncertain": true, "ref": "LFO" },
+    { "species": "barbe", "closed": ["03-15/06-15"], "minCm": 40, "uncertain": true, "ref": "LFO" },
+    { "species": "hecht", "closed": ["02-15/05-31"], "minCm": 50, "uncertain": true, "ref": "LFO" },
+    { "species": "karpfen", "minCm": 35, "uncertain": true, "ref": "LFO" },
+    { "species": "nase", "closed": ["03-15/06-15"], "minCm": 35, "uncertain": true, "ref": "LFO" },
+    { "species": "schleie", "minCm": 25, "uncertain": true, "ref": "LFO" },
+    { "species": "zander", "closed": ["02-15/05-31"], "minCm": 45, "uncertain": true, "ref": "LFO" },
+    { "species": "bachneunauge", "protected": true, "ref": "LFO" },
+    { "species": "flussneunauge", "protected": true, "ref": "LFO" },
+    { "species": "schmerle", "protected": true, "uncertain": true, "ref": "LFO" },
+    { "species": "bitterling", "protected": true, "ref": "LFO" },
+    { "species": "edelkrebs", "protected": true, "ref": "LFO" },
+    { "species": "steinkrebs", "protected": true, "ref": "LFO" },
+    { "species": "elritze", "protected": true, "uncertain": true, "ref": "LFO" },
+    { "species": "groppe", "protected": true, "ref": "LFO" },
+    { "species": "meerforelle", "protected": true, "ref": "LFO" },
+    { "species": "moderlieschen", "protected": true, "uncertain": true, "ref": "LFO" },
+    { "species": "quappe", "protected": true, "uncertain": true, "ref": "LFO" },
+    { "species": "schlammpeitzger", "protected": true, "ref": "LFO" },
+    { "species": "schneider", "protected": true, "ref": "LFO" },
+    { "species": "steinbeisser", "protected": true, "ref": "LFO" },
+    { "species": "stichling", "protected": true, "uncertain": true, "ref": "LFO" },
+    { "species": "stoer", "protected": true, "ref": "LFO" }
+  ]
+}
