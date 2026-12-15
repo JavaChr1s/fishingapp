@@ -173,6 +173,11 @@ def clean_artist(artist: str) -> str:
     a = re.sub(r"(?i)^(author|artist|creator)\s*:?\s*", "", a)
     a = re.sub(r"(?i)\s*\(?\s*(\d{4})\s*[-–]\s*(\d{4})\s*\)?", "", a)  # Lebensdaten
     a = re.sub(r"(?i)\bdescription\b.*$", "", a).strip(" ,;")
+    if "Bloch, Marcus Elieser" in a:  # Stecher und Zeichner stehen auf der Quellseite
+        return "Marcus Elieser Bloch"
+    m = re.fullmatch(r"([^,;]+), ([^,;]+)", a)
+    if m:
+        a = f"{m.group(2)} {m.group(1)}"
     return a[:120] or "Unbekannt"
 
 

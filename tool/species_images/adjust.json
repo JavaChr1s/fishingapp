@@ -602,7 +602,8 @@
   "flip": true
  },
  "bachsaibling": {
-  "flip": true
+  "flip": true,
+  "skip": true
  },
  "signalkrebs": {
   "rotate": 90
@@ -614,5 +615,8 @@
    0.87,
    0.71
   ]
+ },
+ "aland": {
+  "debridge": 4
  }
 }
