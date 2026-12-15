@@ -60,10 +60,14 @@ class _LexikonScreenState extends State<LexikonScreen> {
                           child: Padding(
                             padding: const EdgeInsets.all(8),
                             child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                FishIcon(speciesId: s.id, size: 70),
-                                const SizedBox(height: 6),
+                                Expanded(
+                                  child: Hero(
+                                    tag: 'fish-${s.id}',
+                                    child: FittedBox(child: FishIcon(speciesId: s.id, size: 70)),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
                                 Text(s.name,
                                     textAlign: TextAlign.center,
                                     maxLines: 2,

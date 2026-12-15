@@ -9,13 +9,17 @@ import '../data/species_catalog.dart';
 import '../data/species_images.dart';
 import '../models/catch_entry.dart';
 import '../models/federal_state.dart';
+import '../models/species.dart';
 import '../models/regulation.dart';
 import '../services/rule_checker.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
 import '../widgets/fish_icon.dart';
+import '../widgets/photo_image.dart';
 import '../widgets/season_bar.dart';
 import 'catch_detail_screen.dart';
+import 'catch_map_view.dart';
+import 'catches_screen.dart';
 import 'catch_edit_screen.dart';
 import 'image_credits_screen.dart';
 import 'rigs_screen.dart';
@@ -106,6 +110,7 @@ class SpeciesDetailScreen extends ConsumerWidget {
                     for (final b in species.baits) Chip(label: Text(b), avatar: const Icon(Icons.set_meal_rounded, size: 16)),
                   ]),
                 ],
+                if (catches.isNotEmpty) _CatchHistory(species: species, catches: catches, longest: longest),
                 if (rigsForSpecies(speciesId).isNotEmpty) ...[
                   SectionTitle('Die wichtigsten Montagen',
                       trailing: TextButton(onPressed: () => RigsScreen.open(context), child: const Text('Alle'))),
@@ -128,25 +133,101 @@ class SpeciesDetailScreen extends ConsumerWidget {
                   preview: _ComparisonPreview(speciesId: speciesId),
                   child: _Comparison(speciesId: speciesId, now: now),
                 ),
-                SectionTitle('Deine ${species.name}-Fänge'),
-                if (catches.isEmpty)
-                  Text('Noch keine Fänge. Der erste ist der schönste!', style: theme.textTheme.bodyMedium)
-                else
-                  SectionCard(
-                    onTap: longest == null ? null : () => CatchDetailScreen.open(context, longest!.id),
-                    child: Row(
-                      children: [
-                        _Stat(value: '${catches.length}', label: 'Fänge'),
-                        _Stat(value: longest == null ? '–' : Fmt.cm(longest.lengthCm), label: 'Rekord'),
-                        _Stat(value: '${catches.where((c) => c.released).length}', label: 'zurückgesetzt'),
-                      ],
-                    ),
-                  ),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Eigene Fanghistorie zu dieser Art: Kennzahlen, Fotos, Karte und Liste.
+/// Wird nur angezeigt, wenn es mindestens einen Fang gibt.
+class _CatchHistory extends StatefulWidget {
+  const _CatchHistory({required this.species, required this.catches, required this.longest});
+  final Species species;
+  final List<CatchEntry> catches;
+  final CatchEntry? longest;
+
+  @override
+  State<_CatchHistory> createState() => _CatchHistoryState();
+}
+
+class _CatchHistoryState extends State<_CatchHistory> {
+  static const _initial = 3;
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final catches = [...widget.catches]..sort((a, b) => b.time.compareTo(a.time));
+    final longest = widget.longest;
+    final heaviest = catches.where((c) => c.weightG != null).fold<CatchEntry?>(
+        null, (best, c) => best == null || c.weightG! > best.weightG! ? c : best);
+    final photos = [
+      for (final c in catches)
+        for (final p in c.photos) (c, p),
+    ];
+    final located = catches.where((c) => c.hasLocation).length;
+    final shown = _all ? catches : catches.take(_initial).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle('Deine ${widget.species.name}-Fänge'),
+        SectionCard(
+          onTap: longest == null ? null : () => CatchDetailScreen.open(context, longest.id),
+          child: Row(children: [
+            _Stat(value: '${catches.length}', label: catches.length == 1 ? 'Fang' : 'Fänge'),
+            _Stat(value: longest == null ? '–' : Fmt.cm(longest.lengthCm), label: 'Rekord'),
+            _Stat(value: heaviest == null ? '–' : Fmt.weight(heaviest.weightG), label: 'Schwerster'),
+            _Stat(value: '${catches.where((c) => c.released).length}', label: 'zurück'),
+          ]),
+        ),
+        const SizedBox(height: 6),
+        Text('Zuletzt am ${Fmt.date(catches.first.time)}', style: theme.textTheme.bodySmall, textAlign: TextAlign.center),
+        if (photos.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 96,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: photos.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, i) {
+                final (c, p) = photos[i];
+                return GestureDetector(
+                  onTap: () => CatchDetailScreen.open(context, c.id),
+                  child: ClipRRect(borderRadius: BorderRadius.circular(14), child: SizedBox(width: 96, child: PhotoImage(p))),
+                );
+              },
+            ),
+          ),
+        ],
+        if (located > 0) ...[
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: SizedBox(
+              height: 200,
+              child: ProGate(
+                feature: ProFeature.map,
+                height: 200,
+                preview: const CatchMapPreview(),
+                child: CatchMap(speciesId: widget.species.id),
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        for (final c in shown) Padding(padding: const EdgeInsets.only(bottom: 8), child: CatchCard(entry: c)),
+        if (catches.length > _initial)
+          TextButton(
+            onPressed: () => setState(() => _all = !_all),
+            child: Text(_all ? 'Weniger anzeigen' : 'Alle ${catches.length} Fänge anzeigen'),
+          ),
+      ],
     );
   }
 }

@@ -4,6 +4,9 @@ class AppInfo {
   static const tagline = 'Das Fangbuch, das die Regeln kennt';
   static const supportEmail = 'support@example.com'; // TODO: vor Release echte Adresse eintragen
   static const privacyUrl = 'https://example.com/datenschutz'; // TODO: Datenschutzerklärung veröffentlichen
+  /// Google-Karte nur aktivieren, wenn die Maps-SDK-Keys in iOS/Android
+  /// eingetragen sind (siehe docs/RELEASE.md): `--dart-define=GOOGLE_MAPS=true`.
+  static const googleMapsEnabled = bool.fromEnvironment('GOOGLE_MAPS');
   static const termsUrl = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 }
 
@@ -32,7 +35,8 @@ enum ProFeature {
   forecast('7-Tage-Beißprognose mit Luftdruckkurve'),
   documents('Fischereischein & Angelkarten mit Ablauf-Erinnerung'),
   export('Fangmeldung als PDF & Export für Excel (CSV)'),
-  map('Private Fangkarte');
+  map('Private Fangkarte'),
+  ponds('Google-Sterne & Sternefilter für Forellenhöfe');
 
   const ProFeature(this.label);
   final String label;

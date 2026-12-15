@@ -7,6 +7,7 @@ import '../core/app_info.dart';
 import '../core/format.dart';
 import '../core/theme.dart';
 import '../data/species_catalog.dart';
+import '../models/spot.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
 import '../widgets/fish_icon.dart';
@@ -22,19 +23,33 @@ class CatchMapView extends ConsumerWidget {
     return ProGate(
       feature: ProFeature.map,
       height: double.infinity,
-      preview: const _MapPreview(),
+      preview: const CatchMapPreview(),
       child: const _Map(),
     );
   }
 }
 
+/// Karte mit Fängen (optional nur einer Art) und, ohne Artfilter, den Gewässern.
+class CatchMap extends ConsumerWidget {
+  const CatchMap({super.key, this.speciesId, this.interactive = true});
+
+  /// Nur Fänge dieser Art, ohne Gewässer.
+  final String? speciesId;
+  final bool interactive;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => _Map(speciesId: speciesId, interactive: interactive);
+}
+
 class _Map extends ConsumerWidget {
-  const _Map();
+  const _Map({this.speciesId, this.interactive = true});
+  final String? speciesId;
+  final bool interactive;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final catches = ref.watch(catchesProvider).where((c) => c.hasLocation).toList();
-    final spots = ref.watch(spotsProvider).where((s) => s.hasLocation).toList();
+    final catches = ref.watch(catchesProvider).where((c) => c.hasLocation && (speciesId == null || c.speciesId == speciesId)).toList();
+    final spots = speciesId != null ? const <Spot>[] : ref.watch(spotsProvider).where((s) => s.hasLocation).toList();
     final center = ref.watch(effectivePointProvider);
     final points = [
       for (final c in catches) LatLng(c.latitude!, c.longitude!),
@@ -43,10 +58,12 @@ class _Map extends ConsumerWidget {
     final options = points.length >= 2
         ? MapOptions(
             initialCameraFit: CameraFit.coordinates(coordinates: points, padding: const EdgeInsets.all(60), maxZoom: 15),
+            interactionOptions: InteractionOptions(flags: interactive ? InteractiveFlag.all : InteractiveFlag.none),
           )
         : MapOptions(
             initialCenter: points.isNotEmpty ? points.first : LatLng(center.latitude, center.longitude),
             initialZoom: points.isNotEmpty ? 13 : 9,
+            interactionOptions: InteractionOptions(flags: interactive ? InteractiveFlag.all : InteractiveFlag.none),
           );
 
     return Stack(
@@ -120,8 +137,9 @@ class _Map extends ConsumerWidget {
   }
 }
 
-class _MapPreview extends StatelessWidget {
-  const _MapPreview();
+/// Platzhalter-Karte für gesperrte Pro-Ansichten.
+class CatchMapPreview extends StatelessWidget {
+  const CatchMapPreview({super.key});
 
   @override
   Widget build(BuildContext context) => DecoratedBox(

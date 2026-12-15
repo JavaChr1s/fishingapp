@@ -14,6 +14,7 @@ import 'package:kescher/models/catch_entry.dart';
 import 'package:kescher/screens/catches_screen.dart';
 import 'package:kescher/services/location_service.dart';
 import 'package:kescher/services/notification_service.dart';
+import 'package:kescher/services/pond_service.dart';
 import 'package:kescher/services/premium_service.dart';
 import 'package:kescher/services/regulation_repository.dart';
 import 'package:kescher/services/storage.dart';
@@ -66,6 +67,38 @@ WeatherService fakeWeather() => WeatherService(
       }),
     );
 
+PondService fakePonds() => PondService(
+      baseUrl: 'https://ponds.test',
+      token: 't',
+      deviceId: 'd',
+      client: MockClient((req) async {
+        final pro = req.url.queryParameters['ratings'] == '1';
+        Map<String, Object?> p(String? name, double km, double rating, int count, String id) => {
+              'name': name,
+              'lat': 51.2,
+              'lng': 6.8,
+              'distanceKm': km,
+              'address': name == null ? null : 'Teichweg 1, Düsseldorf',
+              'placeId': id,
+              'rating': pro ? rating : null,
+              'ratingCount': pro ? count : 0,
+              'source': name == null ? 'google' : 'osm+google',
+            };
+        return http.Response(
+          jsonEncode({
+            'ratings': pro ? 'live' : 'skipped',
+            'places': [
+              p('Forellenhof am Bach', 4.2, 4.7, 318, 'a'),
+              p('Angelpark Sonnensee', 11, 3.9, 96, 'b'),
+              p(null, 17, 4.5, 140, 'c'),
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
 Future<ProviderContainer> pumpApp(WidgetTester tester, AppData data, {bool pro = false}) async {
   tester.view.physicalSize = const Size(1179, 2556);
   tester.view.devicePixelRatio = 3;
@@ -81,6 +114,7 @@ Future<ProviderContainer> pumpApp(WidgetTester tester, AppData data, {bool pro =
       locationServiceProvider.overrideWithValue(FakeLocation()),
       notificationServiceProvider.overrideWithValue(FakeNotifications()),
       weatherServiceProvider.overrideWithValue(fakeWeather()),
+      pondServiceProvider.overrideWithValue(fakePonds()),
       clockProvider.overrideWithValue(() => now),
       regulationRepositoryProvider.overrideWithValue(RegulationRepository(bundle: DiskBundle())),
     ],
@@ -225,5 +259,111 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Alles griffbereit'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Montagen: Übersicht, Detail und Verknüpfung im Steckbrief', variant: android, (tester) async {
+    await pumpApp(tester, onboarded());
+    await tester.tap(find.text('Mehr'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Montagen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Posenmontagen'), findsWidgets);
+    await tester.enterText(find.byType(TextField), 'Zander');
+    await tester.pumpAndSettle();
+    expect(find.text('Gummifisch am Jigkopf'), findsOneWidget);
+    await tester.tap(find.text('Gummifisch am Jigkopf'));
+    await tester.pumpAndSettle();
+    expect(find.text('So baust du sie'), findsOneWidget);
+    await tester.dragUntilVisible(find.text('Fängt vor allem'), find.byType(ListView).last, const Offset(0, -400));
+    final zanderTile = find.widgetWithText(ListTile, 'Zander');
+    await tester.dragUntilVisible(zanderTile, find.byType(ListView).last, const Offset(0, -300));
+    await tester.ensureVisible(zanderTile);
+    await tester.pumpAndSettle();
+    await tester.tap(zanderTile);
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.text('Die wichtigsten Montagen'), find.byType(CustomScrollView), const Offset(0, -300));
+    expect(find.text('Erste Wahl'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Forellenhöfe ohne Pro: Liste ohne Sterne, Tipp fragt nach Google Maps', variant: android, (tester) async {
+    await pumpApp(tester, onboarded());
+    await tester.tap(find.text('Mehr'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.text('Forellenhöfe'), find.byType(ListView).last, const Offset(0, -200));
+    await tester.tap(find.text('Forellenhöfe'));
+    await tester.pumpAndSettle();
+    expect(find.text('Forellenhof am Bach'), findsOneWidget);
+    expect(find.text('Angelteich (Name in Google Maps)'), findsOneWidget);
+    expect(find.text('Bewertungen in Google Maps'), findsNWidgets(3));
+    expect(find.byIcon(Icons.star_rounded), findsWidgets); // nur im Sterne-Filter
+    await tester.tap(find.text('10 km'));
+    await tester.pumpAndSettle();
+    expect(find.text('Angelpark Sonnensee'), findsNothing);
+    await tester.tap(find.text('Forellenhof am Bach'));
+    await tester.pumpAndSettle();
+    expect(find.text('Google Maps öffnen'), findsOneWidget);
+    await tester.tap(find.text('Pro: direkt hier'));
+    await tester.pumpAndSettle();
+    expect(find.text('Angeln ohne Grenzen'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Forellenhöfe mit Pro: Sterne, Filter und Details', variant: android, (tester) async {
+    await pumpApp(tester, onboarded(), pro: true);
+    await tester.tap(find.text('Mehr'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.text('Forellenhöfe'), find.byType(ListView).last, const Offset(0, -200));
+    await tester.tap(find.text('Forellenhöfe'));
+    await tester.pumpAndSettle();
+    expect(find.text('4,7'), findsOneWidget);
+    expect(find.text('(318)'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, '4,5+'));
+    await tester.pumpAndSettle();
+    expect(find.text('Angelpark Sonnensee'), findsNothing);
+    expect(find.text('Forellenhof am Bach'), findsOneWidget);
+    await tester.tap(find.text('Beste Bewertung'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Forellenhof am Bach'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('318 Bewertungen auf Google'), findsOneWidget);
+    expect(find.text('Route'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Lexikon: Fanghistorie nur bei eigenen Fängen', variant: android, (tester) async {
+    await pumpApp(
+      tester,
+      onboarded(catches: [
+        CatchEntry(id: '1', speciesId: 'zander', time: DateTime(2027, 3, 1, 18), lengthCm: 58, weightG: 1600, latitude: 51.2, longitude: 6.8),
+        CatchEntry(id: '2', speciesId: 'zander', time: DateTime(2026, 10, 3, 7), lengthCm: 64, weightG: 2100, released: true),
+      ]),
+      pro: true,
+    );
+    await tester.tap(find.text('Mehr'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fischlexikon'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'Lexikon');
+    await tester.tap(find.text('Zander').first);
+    await tester.pumpAndSettle();
+    final scroll = find.byType(CustomScrollView);
+    expect(tester.takeException(), isNull, reason: 'Steckbrief oben');
+    await tester.dragUntilVisible(find.text('Deine Zander-Fänge'), scroll, const Offset(0, -300));
+    expect(tester.takeException(), isNull, reason: 'Fanghistorie');
+    await tester.dragUntilVisible(find.text('Schwerster'), scroll, const Offset(0, -200));
+    expect(find.text('64 cm'), findsWidgets);
+    expect(find.text('Zuletzt am 01.03.2027'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    Navigator.of(tester.element(scroll)).pop();
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Hecht');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hecht').last);
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.text('Die wichtigsten Montagen'), find.byType(CustomScrollView), const Offset(0, -300));
+    expect(find.text('Deine Hecht-Fänge'), findsNothing);
+    expect(find.textContaining('Noch keine Fänge'), findsNothing);
   });
 }

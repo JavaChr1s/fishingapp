@@ -33,6 +33,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     ProFeature.documents: Icons.badge_rounded,
     ProFeature.export: Icons.picture_as_pdf_rounded,
     ProFeature.map: Icons.map_rounded,
+    ProFeature.ponds: Icons.set_meal_rounded,
   };
 
   @override

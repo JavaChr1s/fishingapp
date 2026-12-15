@@ -12,6 +12,7 @@ import 'documents_screen.dart';
 import 'forecast_screen.dart';
 import 'lexikon_screen.dart';
 import 'paywall_screen.dart';
+import 'ponds_screen.dart';
 import 'rigs_screen.dart';
 import 'settings_screen.dart';
 import 'spots_screen.dart';
@@ -37,6 +38,7 @@ class MoreScreen extends ConsumerWidget {
           () => DocumentsScreen.open(context), pro: true),
       _TileData(Icons.auto_graph_rounded, 'Beißprognose', '7 Tage & Luftdruck', AppColors.coral, () => ForecastScreen.open(context)),
       _TileData(Icons.menu_book_rounded, 'Fischlexikon', 'Arten & Köder', AppColors.lagoon, () => LexikonScreen.open(context)),
+      _TileData(Icons.set_meal_rounded, 'Forellenhöfe', 'Angelteiche in der Nähe', AppColors.coral, () => PondsScreen.open(context)),
       _TileData(Icons.account_tree_rounded, 'Montagen', '${rigCatalog.length} Rigs mit Skizze', AppColors.petrol, () => RigsScreen.open(context)),
       _TileData(Icons.emoji_events_rounded, 'Erfolge',
           '${achievements.where((a) => a.unlocked).length}/${achievements.length}', AppColors.sun, () => AchievementsScreen.open(context)),

@@ -14,6 +14,7 @@ import '../models/weather.dart';
 import '../services/bite_forecast.dart';
 import '../services/location_service.dart';
 import '../services/notification_service.dart';
+import '../services/pond_service.dart';
 import '../services/premium_service.dart';
 import '../services/regulation_repository.dart';
 import '../services/storage.dart';
@@ -241,3 +242,7 @@ final reminderSyncProvider = FutureProvider<int>((ref) async {
   await ref.read(notificationServiceProvider).reschedule(planned);
   return planned.length;
 });
+
+// ------------------------------------------------------------------ Forellenhöfe
+
+final pondServiceProvider = Provider<PondService>((ref) => PondService());
