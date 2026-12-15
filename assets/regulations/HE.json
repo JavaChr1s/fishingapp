@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "state": "HE",
+  "name": "Hessen",
+  "legalBasis": "Hessische Fischereiverordnung (HFischV) vom 14. April 2023 (GVBl. 2023 S. 318), §§ 1, 2; gültig bis 31.12.2030",
+  "lastChecked": "2026-12-15",
+  "verification": "official",
+  "sources": [
+    { "title": "HFischV 2023, GVBl. Hessen Nr. 15/2023", "url": "https://starweb.hessen.de/cache/GVBL/2023/00015.pdf" }
+  ],
+  "notes": [
+    "Hessen arbeitet mit Entnahmefenstern: Fische unter dem Mindestmaß UND über dem Höchstmaß sind zurückzusetzen. Die Höchstmaße bitte gegen § 2 HFischV prüfen.",
+    "Ganzjähriges Fang- und Entnahmeverbot (§ 1) u. a. für Lachs, Stör, Quappe, Karausche, Flunder, Koppe, Neunaugen, Edel- und Steinkrebs sowie alle heimischen Großmuscheln. Atlantische Forellen über 60 cm dürfen nicht entnommen werden.",
+    "Mindestmaß: Kopfspitze bis Ende der Schwanzflosse."
+  ],
+  "rules": [
+    { "species": "aal", "closed": ["09-15/03-01"], "minCm": 50, "maxCm": 70, "uncertain": true, "ref": "§ 2 Abs. 1" },
+    { "species": "aesche", "closed": ["03-01/05-15"], "minCm": 30, "maxCm": 45, "uncertain": true, "ref": "§ 2 Abs. 1" },
+    { "species": "bachforelle", "closed": ["10-01/03-31"], "minCm": 25, "maxCm": 60, "note": "Atlantische Forelle (Bach-, Meer-, Seeforelle)", "ref": "§ 2 Abs. 1" },
+    { "species": "seeforelle", "closed": ["10-01/03-31"], "minCm": 25, "maxCm": 60, "note": "Atlantische Forelle (Bach-, Meer-, Seeforelle)", "ref": "§ 2 Abs. 1" },
+    { "species": "meerforelle", "closed": ["10-01/03-31"], "minCm": 25, "maxCm": 60, "note": "Atlantische Forelle (Bach-, Meer-, Seeforelle)", "ref": "§ 2 Abs. 1" },
+    { "species": "barbe", "closed": ["05-01/06-30"], "minCm": 40, "maxCm": 60, "uncertain": true, "ref": "§ 2 Abs. 1" },
+    { "species": "hecht", "closed": ["02-01/04-15"], "minCm": 50, "maxCm": 90, "uncertain": true, "ref": "§ 2 Abs. 1" },
+    { "species": "karpfen", "closed": ["03-15/05-31"], "minCm": 45, "maxCm": 60, "condition": "nur Wildform (Wildkarpfen)", "ref": "§ 2 Abs. 1" },
+    { "species": "moderlieschen", "closed": ["05-01/06-30"], "ref": "§ 2 Abs. 1" },
+    { "species": "nase", "closed": ["03-15/04-30"], "minCm": 25, "maxCm": 40, "uncertain": true, "ref": "§ 2 Abs. 1" },
+    { "species": "rotfeder", "closed": ["03-15/05-31"], "minCm": 20, "maxCm": 30, "uncertain": true, "ref": "§ 2 Abs. 1" },
+    { "species": "schleie", "closed": ["05-01/06-30"], "minCm": 25, "maxCm": 45, "uncertain": true, "ref": "§ 2 Abs. 1" },
+    { "species": "zander", "minCm": 50, "ref": "§ 2 Abs. 1" },
+    { "species": "lachs", "protected": true, "ref": "§ 1" },
+    { "species": "stoer", "protected": true, "ref": "§ 1" },
+    { "species": "bitterling", "protected": true, "ref": "§ 1" },
+    { "species": "elritze", "protected": true, "ref": "§ 1" },
+    { "species": "flunder", "protected": true, "ref": "§ 1" },
+    { "species": "karausche", "protected": true, "ref": "§ 1" },
+    { "species": "groppe", "protected": true, "note": "alle heimischen Koppen", "ref": "§ 1" },
+    { "species": "maifisch", "protected": true, "ref": "§ 1" },
+    { "species": "quappe", "protected": true, "ref": "§ 1" },
+    { "species": "schlammpeitzger", "protected": true, "ref": "§ 1" },
+    { "species": "schneider", "protected": true, "ref": "§ 1" },
+    { "species": "steinbeisser", "protected": true, "ref": "§ 1" },
+    { "species": "stroemer", "protected": true, "ref": "§ 1" },
+    { "species": "zaehrte", "protected": true, "ref": "§ 1" },
+    { "species": "zwergstichling", "protected": true, "ref": "§ 1" },
+    { "species": "bachneunauge", "protected": true, "ref": "§ 1" },
+    { "species": "flussneunauge", "protected": true, "ref": "§ 1" },
+    { "species": "meerneunauge", "protected": true, "ref": "§ 1" },
+    { "species": "edelkrebs", "protected": true, "ref": "§ 1" },
+    { "species": "steinkrebs", "protected": true, "ref": "§ 1" }
+  ]
+}

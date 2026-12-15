@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "state": "BW",
+  "name": "Baden-Württemberg",
+  "legalBasis": "Landesfischereiverordnung (LFischVO) vom 3. April 1998 (GBl. S. 252), § 1 Abs. 1, zuletzt geändert 10.02.2026",
+  "lastChecked": "2026-12-15",
+  "verification": "secondary",
+  "sources": [
+    { "title": "LFischVO BW § 1 (umwelt-online, Auszug, Stand 03/2026)", "url": "https://umwelt-online.de/recht/natursch/laender/bw/fischv.htm" },
+    { "title": "LFischVO BW (portal-fischerei.de, ältere Fassung)", "url": "https://www.portal-fischerei.de/fileadmin/SITE_MASTER/content/Dokumente/Bundeslaender/Baden-Wuerttemberg/LFischVOBW20101229.pdf" }
+  ],
+  "notes": [
+    "Schonzeiten und Mindestmaße stammen aus einem öffentlich einsehbaren Auszug von § 1 Abs. 1. Die Liste der ganzjährig geschonten Arten ist noch nicht erfasst und muss gegen die aktuelle LFischVO geprüft werden.",
+    "Für den Bodensee gelten eigene Vorschriften (Bodenseefischereiverordnung).",
+    "Mindestmaß: Kopfspitze bis Ende der Schwanzflosse."
+  ],
+  "rules": [
+    { "species": "hecht", "closed": ["02-15/05-15"], "minCm": 50, "ref": "§ 1 Abs. 1" },
+    { "species": "hecht", "closed": ["02-01/04-30"], "minCm": 50, "condition": "nur im Main", "ref": "§ 1 Abs. 1" },
+    { "species": "zander", "closed": ["04-01/05-15"], "minCm": 45, "ref": "§ 1 Abs. 1" },
+    { "species": "zander", "closed": ["02-01/04-30"], "minCm": 50, "condition": "nur im Main", "ref": "§ 1 Abs. 1" },
+    { "species": "aal", "closed": ["09-15/03-01"], "minCm": 50, "condition": "nur Rhein und sein Gewässersystem", "ref": "§ 1 Abs. 1" },
+    { "species": "seeforelle", "closed": ["10-01/02-29"], "minCm": 50, "ref": "§ 1 Abs. 1" },
+    { "species": "bachforelle", "closed": ["10-01/02-29"], "minCm": 25, "ref": "§ 1 Abs. 1" },
+    { "species": "bachforelle", "minCm": 35, "condition": "im Hochrhein", "ref": "§ 1 Abs. 1" },
+    { "species": "bachforelle", "minCm": 20, "condition": "in Gewässern oberhalb 800 m ü. NN", "ref": "§ 1 Abs. 1" },
+    { "species": "regenbogenforelle", "closed": ["10-01/02-29"], "ref": "§ 1 Abs. 1" },
+    { "species": "huchen", "closed": ["02-01/05-31"], "minCm": 70, "condition": "nur Donau und ihr Gewässersystem", "ref": "§ 1 Abs. 1" },
+    { "species": "seesaibling", "closed": ["10-01/02-29"], "minCm": 25, "ref": "§ 1 Abs. 1" },
+    { "species": "bachsaibling", "closed": ["10-01/02-29"], "ref": "§ 1 Abs. 1" },
+    { "species": "aesche", "closed": ["02-01/04-30"], "minCm": 30, "ref": "§ 1 Abs. 1" },
+    { "species": "grosse_maraene", "closed": ["10-15/01-10"], "minCm": 30, "note": "Felchen", "ref": "§ 1 Abs. 1" },
+    { "species": "quappe", "closed": ["11-01/02-29"], "minCm": 30, "note": "Trüsche", "ref": "§ 1 Abs. 1" },
+    { "species": "karpfen", "minCm": 35, "ref": "§ 1 Abs. 1" },
+    { "species": "schleie", "closed": ["05-15/06-30"], "minCm": 25, "ref": "§ 1 Abs. 1" },
+    { "species": "barbe", "closed": ["05-01/06-15"], "minCm": 40, "ref": "§ 1 Abs. 1" },
+    { "species": "rapfen", "closed": ["03-01/05-31"], "minCm": 40, "condition": "nur Donau und ihr Gewässersystem", "ref": "§ 1 Abs. 1" },
+    { "species": "nase", "closed": ["03-15/05-31"], "minCm": 35, "ref": "§ 1 Abs. 1" },
+    { "species": "aland", "closed": ["04-01/05-31"], "minCm": 25, "ref": "§ 1 Abs. 1" },
+    { "species": "edelkrebs", "minCm": 12, "ref": "§ 1 Abs. 1" },
+    { "species": "edelkrebs", "closed": ["10-01/07-10"], "condition": "Weibchen", "ref": "§ 1 Abs. 1" },
+    { "species": "edelkrebs", "closed": ["10-01/12-31"], "condition": "Männchen", "ref": "§ 1 Abs. 1" }
+  ]
+}
