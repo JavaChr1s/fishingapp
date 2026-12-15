@@ -137,7 +137,8 @@ test('reports why Google refused the key, without leaking it', async () => {
   const text = await res.text();
   const body = JSON.parse(text);
   assert.equal(body.ratings, 'error');
-  assert.deepEqual(body.googleError, { status: 403, reason: 'SERVICE_DISABLED' });
+  assert.equal(body.googleError.status, 403);
+  assert.equal(body.googleError.reason, 'SERVICE_DISABLED');
   assert.equal(body.osm, 'ok');
   assert.ok(!text.includes('"key"') && !text.includes(e.GOOGLE_PLACES_KEY + '"'));
   assert.equal(body.places.length, 2, 'OSM-Teiche kommen trotzdem');
@@ -160,5 +161,7 @@ test('falls back to the next Overpass server and does not cache a failure', asyn
   const down = env({ __fetch: async (url) => (url.includes('overpass') ? new Response('x', { status: 504 }) : new Response(JSON.stringify(google), { status: 200 })) });
   const b2 = await (await worker.fetch(req('lat=51.2&lng=7.1&ratings=0'), down)).json();
   assert.equal(b2.osm, 'error');
+  assert.equal(b2.osmErrors.length, 3);
+  assert.match(b2.osmErrors[0], /overpass-api\.de: 504/);
   assert.ok(![...down.PONDS_KV.m.keys()].some((k) => k.startsWith('osm:')));
 });

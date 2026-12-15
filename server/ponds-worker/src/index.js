@@ -144,6 +144,7 @@ export async function handle(request, env, ctx, now = new Date()) {
     ratings,
     budgetLeft,
     osm: osmResult.ok ? 'ok' : 'error',
+    ...(osmResult.ok ? {} : { osmErrors: osmResult.errors }),
     ...(googleError ? { googleError } : {}),
     attribution: {
       osm: '© OpenStreetMap-Mitwirkende (ODbL)',
@@ -235,22 +236,27 @@ async function osmPonds(env, ctx, lat, lng, radiusKm, doFetch) {
   if (cached) return { list: cached, ok: true };
   const body = 'data=' + encodeURIComponent(overpassQuery(lat, lng, radiusKm));
   let list = null;
+  const errors = [];
   for (const url of OVERPASS_URLS) {
+    const host = new URL(url).host;
     try {
       const res = await doFetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'KescherPondsWorker/1.0' },
         body,
       });
-      if (!res.ok) continue;
+      if (!res.ok) {
+        errors.push(`${host}: ${res.status}`);
+        continue;
+      }
       list = parseOverpass(await res.json());
       break;
     } catch (e) {
-      // nächster Server
+      errors.push(`${host}: ${String(e && e.message ? e.message : e).slice(0, 80)}`);
     }
   }
   // Fehler nicht cachen, damit der nächste Aufruf es neu versucht.
-  if (!list) return { list: [], ok: false };
+  if (!list) return { list: [], ok: false, errors };
   if (env.PONDS_KV) {
     const ttl = num(env.OSM_CACHE_SECONDS, DEFAULTS.OSM_CACHE_SECONDS);
     const put = env.PONDS_KV.put(key, JSON.stringify(list), { expirationTtl: ttl });
@@ -282,16 +288,21 @@ async function googleSearch(env, lat, lng, radiusKm, doFetch, fields) {
     // Google nennt den Grund im Fehlerkörper, z. B. SERVICE_DISABLED (API nicht
     // aktiviert), API_KEY_SERVICE_BLOCKED (Key-Einschränkung) oder BILLING_DISABLED.
     let reason = null;
+    let detailText = null;
     try {
-      const err = (await res.json()).error || {};
+      const text = await res.text();
+      detailText = text.slice(0, 240);
+      const err = JSON.parse(text).error || {};
       const detail = (err.details || []).find((d) => d && d.reason);
       reason = (detail && detail.reason) || err.status || null;
+      if (err.message) detailText = String(err.message).slice(0, 240);
     } catch (e) {
       // kein JSON
     }
     const error = new Error(`google ${res.status}`);
     error.status = res.status;
     error.reason = reason;
+    error.detail = detailText;
     throw error;
   }
   const data = await res.json();
@@ -313,6 +324,7 @@ function describeError(e) {
   return {
     status: e && Number.isFinite(e.status) ? e.status : null,
     reason: e && e.reason ? String(e.reason).slice(0, 60) : e && e.message ? String(e.message).slice(0, 60) : null,
+    ...(e && e.detail ? { message: e.detail } : {}),
   };
 }
 
