@@ -18,6 +18,7 @@ import json
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -25,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 API = "https://commons.wikimedia.org/w/api.php"
-UA = "KescherBuildBot/1.0 (species illustration fetcher; python-urllib)"
+UA = "KescherBuildBot/1.1 (one-off fetch of public-domain fish plates; low volume)"
 
 # Ältere wissenschaftliche Namen, unter denen Bloch (1782–1795) und andere
 # historische Werke die Arten führen.
@@ -120,28 +121,48 @@ def species_list() -> list[tuple[str, str, str]]:
 def api(params: dict) -> dict:
     params = {**params, "format": "json", "formatversion": "2"}
     url = API + "?" + urllib.parse.urlencode(params)
-    for attempt in range(5):
+    for attempt in range(8):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA})
             with urllib.request.urlopen(req, timeout=60) as r:
+                time.sleep(PAUSE)
                 return json.load(r)
+        except urllib.error.HTTPError as e:
+            wait = _retry_after(e, attempt)
+            print(f"  api retry {attempt + 1} after HTTP {e.code}; waiting {wait}s", file=sys.stderr)
+            time.sleep(wait)
         except Exception as e:  # noqa: BLE001
-            wait = 2 ** attempt
+            wait = 5 * (attempt + 1)
             print(f"  api retry {attempt + 1} after error {e}; waiting {wait}s", file=sys.stderr)
             time.sleep(wait)
     raise RuntimeError(f"API failed: {url}")
 
 
+PAUSE = 1.5
+
+
+def _retry_after(e: "urllib.error.HTTPError", attempt: int) -> int:
+    try:
+        return max(int(e.headers.get("Retry-After", "0")), 10 * (attempt + 1))
+    except ValueError:
+        return 10 * (attempt + 1)
+
+
 def download(url: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    for attempt in range(5):
+    for attempt in range(8):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA})
             with urllib.request.urlopen(req, timeout=120) as r:
                 dest.write_bytes(r.read())
+            time.sleep(PAUSE)
             return
+        except urllib.error.HTTPError as e:
+            wait = _retry_after(e, attempt)
+            print(f"  download retry {attempt + 1}: HTTP {e.code}; waiting {wait}s", file=sys.stderr)
+            time.sleep(wait)
         except Exception as e:  # noqa: BLE001
-            wait = 2 ** (attempt + 1)
+            wait = 5 * (attempt + 1)
             print(f"  download retry {attempt + 1}: {e}; waiting {wait}s", file=sys.stderr)
             time.sleep(wait)
     raise RuntimeError(f"Download failed: {url}")
@@ -184,7 +205,6 @@ def file_info(titles: list[str], width: int) -> list[dict]:
                 "thumb": ii.get("thumburl"),
                 "page": ii.get("descriptionurl"),
             })
-        time.sleep(0.3)
     return out
 
 
@@ -199,36 +219,45 @@ def search(q: str, limit: int = 15) -> list[str]:
 
 
 def candidates() -> None:
+    """Sammelt pro Art bis zu 12 Vorschläge. Fortsetzbar: bereits
+    bearbeitete Arten in candidates.json werden übersprungen."""
     out_dir = HERE / "candidates"
+    out_file = HERE / "candidates.json"
     result: dict[str, list[dict]] = {}
+    if out_file.exists():
+        result = json.loads(out_file.read_text(encoding="utf-8"))
+    started = time.time()
     for sid, de, sci in species_list():
+        if sid in result:
+            continue
+        if time.time() - started > 40 * 60:
+            print("time budget reached, stopping (resume with next run)")
+            break
         names = [sci] + [n for n in SYNONYMS.get(sid, []) if n != sci]
-        queries = []
-        for n in names:
-            queries.append(f'"{n}" Bloch')
-        queries.append(f'"{sci}" illustration')
-        queries.append(f'"{sci}" drawing')
-        for n in names[1:3]:
-            queries.append(f'"{n}"')
+        ored = " OR ".join(f'"{n}"' for n in names[:4])
+        queries = [f"{ored} Bloch", ored, f'"{sci}" illustration OR drawing OR plate OR Tafel']
         titles: list[str] = []
-        for q in queries:
-            for t in search(q):
-                if t not in titles and not SKIP_TITLE.search(t):
-                    titles.append(t)
-            time.sleep(0.3)
-        infos = [i for i in file_info(titles[:40], 360) if license_ok(i["license"])]
-        # Bloch zuerst, dann der Rest.
-        infos.sort(key=lambda i: (0 if "bloch" in (i["title"] + i["artist"]).lower() else 1))
-        infos = infos[:12]
-        for n, info in enumerate(infos):
-            if info["thumb"]:
-                dest = out_dir / sid / f"{n:02d}.jpg"
-                download(info["thumb"], dest)
-                info["file"] = str(dest.relative_to(HERE))
-                time.sleep(0.2)
+        try:
+            for q in queries:
+                for t in search(q, 20):
+                    if t not in titles and not SKIP_TITLE.search(t):
+                        titles.append(t)
+            infos = [i for i in file_info(titles[:40], 360) if license_ok(i["license"])]
+            infos.sort(key=lambda i: (0 if "bloch" in (i["title"] + i["artist"]).lower() else 1))
+            infos = infos[:12]
+            for n, info in enumerate(infos):
+                if info["thumb"]:
+                    dest = out_dir / sid / f"{n:02d}.jpg"
+                    download(info["thumb"], dest)
+                    info["file"] = str(dest.relative_to(HERE))
+        except RuntimeError as e:
+            print(f"{sid}: giving up for now ({e})", file=sys.stderr)
+            break
         result[sid] = infos
+        out_file.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"{sid}: {len(infos)} candidates from {len(titles)} hits", flush=True)
-    (HERE / "candidates.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+    done = sum(1 for _ in result)
+    print(f"done: {done}/{len(species_list())} species")
 
 
 def fetch() -> None:
@@ -250,7 +279,6 @@ def fetch() -> None:
         download(info["thumb"], raw / f"{sid}.jpg")
         credits[sid] = info
         print(f"{sid}: ok ({info['license']})", flush=True)
-        time.sleep(0.3)
     (raw / "credits.json").write_text(json.dumps(credits, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
