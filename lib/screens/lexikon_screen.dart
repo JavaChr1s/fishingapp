@@ -47,10 +47,12 @@ class _LexikonScreenState extends State<LexikonScreen> {
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 sliver: SliverGrid.count(
-                  crossAxisCount: 3,
+                  // Zwei Spalten: Fischtafeln sind breit, und lange Namen wie
+                  // „Weißflossengründling“ passen ohne Trennung mitten im Wort.
+                  crossAxisCount: 2,
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
-                  childAspectRatio: 0.92,
+                  childAspectRatio: 1.38,
                   children: [
                     for (final s in list.where((s) => s.group == g))
                       Card(
@@ -58,7 +60,7 @@ class _LexikonScreenState extends State<LexikonScreen> {
                         child: InkWell(
                           onTap: () => SpeciesDetailScreen.open(context, s.id),
                           child: Padding(
-                            padding: const EdgeInsets.all(8),
+                            padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
                             child: Column(
                               children: [
                                 Expanded(
@@ -67,12 +69,11 @@ class _LexikonScreenState extends State<LexikonScreen> {
                                     child: FittedBox(child: FishIcon(speciesId: s.id, size: 70)),
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(s.name,
-                                    textAlign: TextAlign.center,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.labelLarge),
+                                const SizedBox(height: 6),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(s.name, maxLines: 1, style: theme.textTheme.labelLarge),
+                                ),
                               ],
                             ),
                           ),

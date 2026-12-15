@@ -82,12 +82,15 @@ class _AppShellState extends ConsumerState<AppShell> {
     ];
     return Scaffold(
       body: IndexedStack(index: _index, children: pages),
-      floatingActionButton: FloatingActionButton.large(
-        heroTag: 'add-catch',
-        tooltip: 'Fang eintragen',
-        shape: const CircleBorder(),
-        onPressed: () => CatchEditScreen.open(context),
-        child: const Icon(Icons.add_rounded, size: 36),
+      floatingActionButton: SizedBox.square(
+        dimension: 64,
+        child: FloatingActionButton(
+          heroTag: 'add-catch',
+          tooltip: 'Fang eintragen',
+          shape: const CircleBorder(),
+          onPressed: () => CatchEditScreen.open(context),
+          child: const Icon(Icons.add_rounded, size: 32),
+        ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: BottomAppBar(
@@ -99,7 +102,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           children: [
             _NavItem(icon: Icons.wb_twilight_rounded, label: 'Heute', selected: _index == 0, onTap: () => setState(() => _index = 0)),
             _NavItem(icon: Icons.menu_book_rounded, label: 'Fangbuch', selected: _index == 1, onTap: () => setState(() => _index = 1)),
-            const SizedBox(width: 88),
+            const SizedBox(width: 76),
             _NavItem(icon: Icons.gavel_rounded, label: 'Regeln', selected: _index == 2, onTap: () => setState(() => _index = 2)),
             _NavItem(icon: Icons.grid_view_rounded, label: 'Mehr', selected: _index == 3, onTap: () => setState(() => _index = 3)),
           ],

@@ -39,7 +39,7 @@ class MoreScreen extends ConsumerWidget {
       _TileData(Icons.auto_graph_rounded, 'Beißprognose', '7 Tage & Luftdruck', AppColors.coral, () => ForecastScreen.open(context)),
       _TileData(Icons.menu_book_rounded, 'Fischlexikon', 'Arten & Köder', AppColors.lagoon, () => LexikonScreen.open(context)),
       _TileData(Icons.set_meal_rounded, 'Forellenhöfe', 'Angelteiche in der Nähe', AppColors.coral, () => PondsScreen.open(context)),
-      _TileData(Icons.account_tree_rounded, 'Montagen', '${rigCatalog.length} Rigs mit Skizze', AppColors.petrol, () => RigsScreen.open(context)),
+      _TileData(Icons.account_tree_rounded, 'Montagen', '${rigCatalog.length} Montagen mit Anleitung', AppColors.petrol, () => RigsScreen.open(context)),
       _TileData(Icons.emoji_events_rounded, 'Erfolge',
           '${achievements.where((a) => a.unlocked).length}/${achievements.length}', AppColors.sun, () => AchievementsScreen.open(context)),
       _TileData(Icons.settings_rounded, 'Einstellungen', 'Export & Backup', Colors.blueGrey, () => SettingsScreen.open(context)),
@@ -87,13 +87,16 @@ class MoreScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          GridView.count(
-            crossAxisCount: 2,
+          GridView(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              // Kachelhöhe folgt der Schriftgröße, damit nichts abgeschnitten wird.
+              mainAxisExtent: 84 + MediaQuery.textScalerOf(context).scale(40),
+            ),
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 1.12,
             children: [
               for (final t in tiles)
                 Card(
@@ -101,13 +104,13 @@ class MoreScreen extends ConsumerWidget {
                   child: InkWell(
                     onTap: t.onTap,
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(14),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(children: [
                             Container(
-                              padding: const EdgeInsets.all(10),
+                              padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(color: t.color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(14)),
                               child: Icon(t.icon, color: t.color),
                             ),
@@ -116,7 +119,7 @@ class MoreScreen extends ConsumerWidget {
                               Icon(Icons.lock_rounded, size: 16, color: theme.colorScheme.onSurfaceVariant),
                           ]),
                           const Spacer(),
-                          Text(t.title, style: theme.textTheme.titleMedium),
+                          Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
                           Text(t.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
                         ],
                       ),

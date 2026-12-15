@@ -116,10 +116,18 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             top: 0,
             right: 0,
             child: SafeArea(
-              child: IconButton(
-                tooltip: 'Schließen',
-                onPressed: () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.close_rounded, color: Colors.white),
+              // Dunkler Kreis, damit das Kreuz auch nach dem Scrollen über hellem Grund lesbar bleibt.
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: IconButton.filled(
+                  tooltip: 'Schließen',
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.black.withValues(alpha: 0.32),
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.close_rounded),
+                ),
               ),
             ),
           ),

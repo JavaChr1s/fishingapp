@@ -259,7 +259,8 @@ class _RulesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final rules = reg.rulesFor(speciesId);
-    final status = const RuleChecker().check(speciesId: speciesId, date: now, regulation: reg);
+    // Ohne konkreten Fang: ein Mindestmaß allein ist keine Einschränkung für heute.
+    final status = const RuleChecker().check(speciesId: speciesId, date: now, regulation: reg, askForLength: false);
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

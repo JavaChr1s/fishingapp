@@ -96,12 +96,15 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ]),
           const SizedBox(height: 8),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Schonzeit-Erinnerungen'),
-            subtitle: const Text('Benachrichtigung, wenn für deine Lieblingsarten eine Schonzeit beginnt oder endet'),
-            value: s.seasonReminders,
-            onChanged: (v) => notifier.updateSettings((x) => x.copyWith(seasonReminders: v)),
+          SectionCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: SwitchListTile(
+              secondary: const Icon(Icons.notifications_active_rounded),
+              title: const Text('Schonzeit-Erinnerungen'),
+              subtitle: const Text('Benachrichtigung, wenn für deine Lieblingsarten eine Schonzeit beginnt oder endet'),
+              value: s.seasonReminders,
+              onChanged: (v) => notifier.updateSettings((x) => x.copyWith(seasonReminders: v)),
+            ),
           ),
           const SectionTitle('Daten & Export'),
           SectionCard(

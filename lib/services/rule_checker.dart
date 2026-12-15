@@ -74,6 +74,10 @@ class RuleChecker {
     List<SpeciesRule> waterRules = const [],
     String? waterName,
     int keptTodaySameSpecies = 0,
+
+    /// Bei `false` gibt es ohne Länge keinen Hinweis „bitte messen“. Für
+    /// Übersichten ohne konkreten Fang (z. B. den Steckbrief im Lexikon).
+    bool askForLength = true,
   }) {
     final findings = <RuleFinding>[];
     final stateRules = regulation?.rulesFor(speciesId, water: water) ?? const <SpeciesRule>[];
@@ -102,7 +106,7 @@ class RuleChecker {
       if (rule.isConditional) {
         _checkConditional(rule, date, lengthCm, findings, source);
       } else {
-        _checkHard(rule, date, lengthCm, keptTodaySameSpecies, findings, source);
+        _checkHard(rule, date, lengthCm, keptTodaySameSpecies, findings, source, askForLength);
       }
       if (rule.uncertain && !isOwn) {
         findings.add(RuleFinding(
@@ -137,7 +141,7 @@ class RuleChecker {
   }
 
   void _checkHard(SpeciesRule rule, DateTime date, double? lengthCm, int keptToday,
-      List<RuleFinding> out, String source) {
+      List<RuleFinding> out, String source, bool askForLength) {
     if (rule.protectedYearRound) {
       out.add(RuleFinding(FindingLevel.violation, 'Ganzjährig geschont', source));
     }
@@ -153,7 +157,10 @@ class RuleChecker {
     }
     if (rule.minCm != null) {
       if (lengthCm == null) {
-        out.add(RuleFinding(FindingLevel.caution, 'Mindestmaß ${_cm(rule.minCm!)} cm – bitte messen', 'Länge eintragen, um zu prüfen · $source'));
+        if (askForLength) {
+          out.add(RuleFinding(FindingLevel.caution, 'Mindestmaß ${_cm(rule.minCm!)} cm – bitte messen',
+              'Länge eintragen, um zu prüfen · $source'));
+        }
       } else if (lengthCm < rule.minCm!) {
         out.add(RuleFinding(
           FindingLevel.violation,

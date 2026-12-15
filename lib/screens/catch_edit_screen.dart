@@ -103,13 +103,7 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
         _spotId = _nearestSpot(loc.point.latitude, loc.point.longitude)?.id;
       }
     });
-    final GeoPoint p = loc?.point ?? ref.read(effectivePointProvider);
-    try {
-      final w = await ref.read(weatherServiceProvider).current(p.latitude, p.longitude, now: _time);
-      if (mounted) setState(() => _weather = w);
-    } catch (_) {
-      // offline – Fang trotzdem speichern
-    }
+    await _loadWeather();
   }
 
   Spot? _nearestSpot(double lat, double lon) {
@@ -199,16 +193,38 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
   }
 
   Future<void> _pickDateTime() async {
+    // Grenzen so wählen, dass auch importierte, sehr alte Fänge den Dialog nicht sprengen.
+    final last = DateTime.now().add(const Duration(days: 1));
+    final first = DateTime(1950);
     final d = await showDatePicker(
       context: context,
-      initialDate: _time,
-      firstDate: DateTime(1990),
-      lastDate: DateTime.now().add(const Duration(days: 1)),
+      initialDate: _time.isAfter(last) ? last : (_time.isBefore(first) ? first : _time),
+      firstDate: first,
+      lastDate: last,
     );
     if (d == null || !mounted) return;
     final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_time));
     if (!mounted) return;
-    setState(() => _time = DateTime(d.year, d.month, d.day, t?.hour ?? _time.hour, t?.minute ?? _time.minute));
+    final next = DateTime(d.year, d.month, d.day, t?.hour ?? _time.hour, t?.minute ?? _time.minute);
+    if (next == _time) return;
+    // Das beim Öffnen erfasste Wetter gehört zum alten Zeitpunkt: verwerfen und neu laden.
+    setState(() {
+      _time = next;
+      _weather = null;
+    });
+    await _loadWeather();
+  }
+
+  /// Wetter zum Fangzeitpunkt (Bright Sky liefert auch zurückliegende Tage).
+  Future<void> _loadWeather() async {
+    final at = _time;
+    final p = _lat != null && _lon != null ? GeoPoint(_lat!, _lon!) : ref.read(effectivePointProvider);
+    try {
+      final w = await ref.read(weatherServiceProvider).current(p.latitude, p.longitude, now: at);
+      if (mounted && at == _time) setState(() => _weather = w);
+    } catch (_) {
+      // offline oder kein Wert für diesen Zeitpunkt – Fang trotzdem speichern
+    }
   }
 
   Future<void> _editLength() async {
@@ -234,7 +250,7 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
         ],
       ),
     );
-    if (v != null && v > 0) setState(() => _length = v);
+    if (v != null && v > 0 && mounted) setState(() => _length = v.clamp(1, 500).toDouble());
   }
 
   Future<void> _editWeight() async {
@@ -259,8 +275,8 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
         ],
       ),
     );
-    if (v == null) return;
-    setState(() => _manualWeight = v < 0 ? null : v);
+    if (v == null || !mounted) return;
+    setState(() => _manualWeight = v <= 0 ? null : v);
   }
 
   Future<void> _save(RuleCheckResult? result) async {
@@ -283,7 +299,7 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
           ],
         ),
       );
-      if (choice == null || choice == 'cancel') return;
+      if (choice == null || choice == 'cancel' || !mounted) return;
       released = choice == 'release';
     }
     setState(() => _saving = true);
@@ -304,13 +320,23 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
       spotId: _spotId,
       bait: _bait.text.trim().isEmpty ? null : _bait.text.trim(),
       method: _method,
+      // Felder ohne eigenes Eingabefeld (z. B. aus einem Import) beim Bearbeiten erhalten.
+      depthM: widget.existing?.depthM,
+      waterTempC: widget.existing?.waterTempC,
       notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
       photos: _photos,
       weather: _weather,
       moonPhase: const Astro().moonPhase(_time),
       ruleStatus: result?.status.name,
     );
-    await ref.read(appDataProvider.notifier).upsertCatch(entry);
+    try {
+      await ref.read(appDataProvider.notifier).upsertCatch(entry);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showSnack(context, 'Der Fang konnte nicht gespeichert werden: $e');
+      return;
+    }
     if (!mounted) return;
     final after = computeAchievements(ref.read(catchesProvider));
     final unlocked = after.where((a) => a.unlocked && !before.contains(a.id)).toList();
