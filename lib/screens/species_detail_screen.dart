@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_info.dart';
 import '../core/format.dart';
 import '../core/theme.dart';
+import '../data/rigs_catalog.dart';
 import '../data/species_catalog.dart';
+import '../data/species_images.dart';
 import '../models/catch_entry.dart';
 import '../models/federal_state.dart';
 import '../models/regulation.dart';
@@ -15,6 +17,8 @@ import '../widgets/fish_icon.dart';
 import '../widgets/season_bar.dart';
 import 'catch_detail_screen.dart';
 import 'catch_edit_screen.dart';
+import 'image_credits_screen.dart';
+import 'rigs_screen.dart';
 
 /// Steckbrief einer Fischart mit Regeln im aktiven Bundesland, Bundesländer-Vergleich und Rekorden.
 class SpeciesDetailScreen extends ConsumerWidget {
@@ -79,6 +83,14 @@ class SpeciesDetailScreen extends ConsumerWidget {
             sliver: SliverList.list(
               children: [
                 Text(species.latin, style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
+                if (speciesImageFor(speciesId) case final img?)
+                  InkWell(
+                    onTap: () => ImageCreditsScreen.open(context),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Text(img.shortCredit, style: theme.textTheme.bodySmall),
+                    ),
+                  ),
                 const SizedBox(height: 4),
                 Wrap(spacing: 8, runSpacing: 6, children: [
                   Pill(species.group.label, color: theme.colorScheme.primary),
@@ -93,6 +105,12 @@ class SpeciesDetailScreen extends ConsumerWidget {
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final b in species.baits) Chip(label: Text(b), avatar: const Icon(Icons.set_meal_rounded, size: 16)),
                   ]),
+                ],
+                if (rigsForSpecies(speciesId).isNotEmpty) ...[
+                  SectionTitle('Die wichtigsten Montagen',
+                      trailing: TextButton(onPressed: () => RigsScreen.open(context), child: const Text('Alle'))),
+                  for (final r in rigsForSpecies(speciesId))
+                    if (findRig(r.rigId) case final rig?) RigCard(rig: rig, reason: r.why, top: r.top),
                 ],
                 SectionTitle(activeState == null ? 'Regeln' : 'Regeln in ${activeState.label}'),
                 if (regAsync == null)
