@@ -170,5 +170,13 @@
  },
  "signalkrebs": {
   "rotate": 90
+ },
+ "wolfsbarsch": {
+  "crop": [
+   0.06,
+   0.22,
+   0.87,
+   0.71
+  ]
  }
 }

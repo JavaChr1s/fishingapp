@@ -12,7 +12,7 @@ Ausgabe:  assets/species_images/<id>.webp   (freigestellt, Kopf zeigt nach recht
 adjust.json, alle Felder optional:
   {"hecht": {"crop": [x0, y0, x1, y1],   # Ausschnitt in Anteilen 0..1 vor dem Freistellen
              "flip": true,               # horizontal spiegeln (Kopf soll nach rechts zeigen)
-             "threshold": 40,            # Farbabstand zum Papier, ab dem ein Pixel zum Fisch zählt
+             "threshold": 14,            # Farbabstand zum örtlichen Papierton, ab dem ein Pixel zum Fisch zählt (Standard 10)
              "keep": 1,                  # Anzahl der größten Bildteile, die erhalten bleiben
              "rotate": 90,               # nach dem Freistellen gegen den Uhrzeigersinn drehen
              "skip": true}}              # Art nicht verwenden
@@ -49,6 +49,13 @@ def to_lab(rgb: np.ndarray) -> np.ndarray:
 
 
 def cutout(img: Image.Image, threshold: float, keep: int) -> Image.Image:
+    """Trennt den Fisch vom Papier.
+
+    Kupferstiche sind am Bauch oft so hell wie das Papier. Deshalb wird nicht
+    gegen eine feste Papierfarbe verglichen, sondern gegen den örtlichen
+    Papierton (Vergilbung, Schatten), und die gestochene Umrisslinie wird
+    geschlossen und gefüllt.
+    """
     rgb = np.asarray(img.convert("RGB"), dtype=np.float64)
     h, w, _ = rgb.shape
     lab = to_lab(rgb)
@@ -56,11 +63,33 @@ def cutout(img: Image.Image, threshold: float, keep: int) -> Image.Image:
     border = np.concatenate([lab[:b].reshape(-1, 3), lab[-b:].reshape(-1, 3),
                              lab[:, :b].reshape(-1, 3), lab[:, -b:].reshape(-1, 3)])
     paper = np.median(border, axis=0)
-    dist = np.linalg.norm(lab - paper, axis=-1)
+    # 1. Grobe Maske: alles, was deutlich kein Papier ist.
+    rough = np.linalg.norm(lab - paper, axis=-1) > 30
+    rough = ndimage.binary_dilation(rough, iterations=max(2, min(h, w) // 120))
+    # 2. Örtlicher Papierton: Papierpixel weich verteilen, Motiv dabei auslassen.
+    sigma = min(h, w) / 10
+    weight = (~rough).astype(np.float64)
+    support = ndimage.gaussian_filter(weight, sigma)
+    local = np.stack([ndimage.gaussian_filter(lab[..., i] * weight, sigma) / np.maximum(support, 1e-3)
+                      for i in range(3)], axis=-1)
+    local = np.where(support[..., None] < 0.05, paper, local)
+    dist = np.linalg.norm(lab - local, axis=-1)
     mask = dist > threshold
-    # Feine Schraffuren verbinden, Löcher (helle Bauchpartien) schließen.
-    k = max(2, min(h, w) // 250)
+    # Rand frei halten: Seitenkanten und Bundschatten gehören nicht zum Fisch.
+    m = max(3, min(h, w) // 70)
+    mask[:m] = mask[-m:] = False
+    mask[:, :m] = mask[:, -m:] = False
+    # 3. Feine Schraffuren verbinden, Umriss schließen.
+    k = max(2, min(h, w) // 200)
     mask = ndimage.binary_closing(mask, structure=np.ones((3, 3)), iterations=k)
+    # Rahmenlinien um die ganze Tafel entfernen, bevor Löcher gefüllt werden.
+    labels, n = ndimage.label(mask)
+    for i, sl in enumerate(ndimage.find_objects(labels), start=1):
+        if sl is None:
+            continue
+        hh, ww = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        if hh > 0.9 * h and ww > 0.9 * w:
+            mask[labels == i] = False
     mask = ndimage.binary_fill_holes(mask)
     mask = ndimage.binary_opening(mask, structure=np.ones((3, 3)), iterations=max(1, k // 2))
     labels, n = ndimage.label(mask)
@@ -128,7 +157,7 @@ def main(only: list[str]) -> None:
                 x0, y0, x1, y1 = a["crop"]
                 W, H = img.size
                 img = img.crop((int(x0 * W), int(y0 * H), int(x1 * W), int(y1 * H)))
-            out = cutout(img, a.get("threshold", 32), a.get("keep", 1))
+            out = cutout(img, a.get("threshold", 10), a.get("keep", 1))
             if a.get("rotate"):
                 out = out.rotate(a["rotate"], expand=True)
             if a.get("flip"):

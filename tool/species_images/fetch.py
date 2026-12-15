@@ -150,7 +150,7 @@ def _retry_after(e: "urllib.error.HTTPError", attempt: int) -> int:
 
 def download(url: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    for attempt in range(8):
+    for attempt in range(5):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA})
             with urllib.request.urlopen(req, timeout=120) as r:
@@ -203,6 +203,7 @@ def file_info(titles: list[str], width: int) -> list[dict]:
                 "width": ii.get("width"),
                 "height": ii.get("height"),
                 "thumb": ii.get("thumburl"),
+                "url": ii.get("url"),
                 "page": ii.get("descriptionurl"),
             })
     return out
@@ -345,13 +346,23 @@ def candidates() -> None:
 
 
 def fetch() -> None:
+    """Lädt die ausgewählten Tafeln. Läuft ein zweites Mal dort weiter, wo der
+    erste Lauf aufgehört hat, und bricht bei einer einzelnen Datei nicht ab."""
     selection = json.loads((HERE / "selection.json").read_text(encoding="utf-8"))
     titles = [t for t in selection.values() if t]
-    infos = {i["title"]: i for i in file_info(sorted(set(titles)), 2400)}
+    # 1920 ist eine der festen Vorschaubreiten von Wikimedia. Andere Breiten
+    # werden stark gedrosselt (HTTP 429).
+    infos = {i["title"]: i for i in file_info(sorted(set(titles)), 1920)}
     raw = HERE / "raw"
-    credits = {}
+    raw.mkdir(parents=True, exist_ok=True)
+    credits_file = raw / "credits.json"
+    credits = json.loads(credits_file.read_text(encoding="utf-8")) if credits_file.exists() else {}
+    credits = {sid: c for sid, c in credits.items() if selection.get(sid) == c.get("title")}
+    failed = []
     for sid, title in selection.items():
+        dest = raw / f"{sid}.jpg"
         if not title:
+            dest.unlink(missing_ok=True)
             continue
         info = infos.get(title)
         if info is None:
@@ -360,10 +371,23 @@ def fetch() -> None:
         if not license_ok(info["license"]):
             print(f"{sid}: license not allowed: {info['license']}", file=sys.stderr)
             continue
-        download(info["thumb"], raw / f"{sid}.jpg")
+        if sid in credits and dest.exists() and dest.stat().st_size > 20_000:
+            print(f"{sid}: already there", flush=True)
+            continue
+        # Kleine Originale direkt laden (keine Vorschau nötig), große als 1920er Vorschau.
+        small = (info.get("width") or 9999) <= 2600 and info.get("mime") == "image/jpeg"
+        url = info["url"] if small and info.get("url") else info["thumb"]
+        try:
+            download(url, dest)
+        except RuntimeError as e:
+            failed.append(sid)
+            print(f"{sid}: {e}", file=sys.stderr)
+            continue
         credits[sid] = info
+        credits_file.write_text(json.dumps(credits, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"{sid}: ok ({info['license']})", flush=True)
-    (raw / "credits.json").write_text(json.dumps(credits, ensure_ascii=False, indent=1), encoding="utf-8")
+    credits_file.write_text(json.dumps(credits, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"fetch: {len(credits)} loaded, failed: {failed}", flush=True)
     extra_candidates()
 
 

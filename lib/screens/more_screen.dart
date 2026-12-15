@@ -39,7 +39,7 @@ class MoreScreen extends ConsumerWidget {
       _TileData(Icons.auto_graph_rounded, 'Beißprognose', '7 Tage & Luftdruck', AppColors.coral, () => ForecastScreen.open(context)),
       _TileData(Icons.menu_book_rounded, 'Fischlexikon', 'Arten & Köder', AppColors.lagoon, () => LexikonScreen.open(context)),
       _TileData(Icons.set_meal_rounded, 'Forellenhöfe', 'Angelteiche in der Nähe', AppColors.coral, () => PondsScreen.open(context)),
-      _TileData(Icons.account_tree_rounded, 'Montagen', '${rigCatalog.length} Montagen mit Anleitung', AppColors.petrol, () => RigsScreen.open(context)),
+      _TileData(Icons.account_tree_rounded, 'Montagen', '${rigCatalog.length} Bauanleitungen', AppColors.petrol, () => RigsScreen.open(context)),
       _TileData(Icons.emoji_events_rounded, 'Erfolge',
           '${achievements.where((a) => a.unlocked).length}/${achievements.length}', AppColors.sun, () => AchievementsScreen.open(context)),
       _TileData(Icons.settings_rounded, 'Einstellungen', 'Export & Backup', Colors.blueGrey, () => SettingsScreen.open(context)),
