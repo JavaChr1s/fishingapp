@@ -11,6 +11,9 @@ Ausgabe:  assets/species_images/<id>.webp   (freigestellt, Kopf zeigt nach recht
 
 adjust.json, alle Felder optional:
   {"hecht": {"crop": [x0, y0, x1, y1],   # Ausschnitt in Anteilen 0..1 vor dem Freistellen
+             "pick": [x0, y0, x1, y1],   # Tafel mit mehreren Fischen: den Fisch in diesem Feld nehmen
+             "erase": [[x0, y0, x1, y1]], # Felder mit Beschriftung, die nicht zum Fisch gehören
+             "debridge": 3,              # Schrift abtrennen, die den Fisch berührt
              "flip": true,               # horizontal spiegeln (Kopf soll nach rechts zeigen)
              "threshold": 14,            # Farbabstand zum örtlichen Papierton, ab dem ein Pixel zum Fisch zählt (Standard 10)
              "keep": 1,                  # Anzahl der größten Bildteile, die erhalten bleiben
@@ -48,15 +51,45 @@ def to_lab(rgb: np.ndarray) -> np.ndarray:
     return lab
 
 
-def cutout(img: Image.Image, threshold: float, keep: int) -> Image.Image:
+WORK = 1400  # längste Kante, auf der die Maske berechnet wird
+
+
+def cutout(img: Image.Image, threshold: float, keep: int, pick: list[float] | None = None,
+           erase: list[list[float]] | None = None, debridge: int = 0) -> Image.Image:
     """Trennt den Fisch vom Papier.
 
     Kupferstiche sind am Bauch oft so hell wie das Papier. Deshalb wird nicht
     gegen eine feste Papierfarbe verglichen, sondern gegen den örtlichen
     Papierton (Vergilbung, Schatten), und die gestochene Umrisslinie wird
-    geschlossen und gefüllt.
+    geschlossen und gefüllt. `pick` (Anteile x0, y0, x1, y1) wählt auf Tafeln
+    mit mehreren Fischen den Fisch, der am meisten in diesem Feld liegt.
+    `erase` nimmt Felder mit Beschriftung aus, `debridge` trennt Schrift ab,
+    die den Fisch berührt (Wert = Strichstärke in Pixeln der Arbeitsgröße).
+    Die Maske entsteht verkleinert und wird auf das volle Bild übertragen.
     """
-    rgb = np.asarray(img.convert("RGB"), dtype=np.float64)
+    W, H = img.size
+    scale = min(1.0, WORK / max(W, H))
+    small = img.convert("RGB")
+    if scale < 1:
+        small = small.resize((round(W * scale), round(H * scale)), Image.Resampling.LANCZOS)
+    mask = _mask(np.asarray(small, dtype=np.float64), threshold, keep, pick, erase or [], debridge)
+    alpha = Image.fromarray((mask * 255).astype(np.uint8))
+    if scale < 1:
+        alpha = alpha.resize((W, H), Image.Resampling.BICUBIC)
+    alpha = alpha.filter(ImageFilter.GaussianBlur(max(1.0, 0.9 / scale)))
+    # Kante leicht nach innen ziehen, damit kein Papiersaum stehen bleibt.
+    alpha = alpha.point(lambda v: 0 if v < 96 else min(255, int((v - 96) * 255 / 120)))
+    ys, xs = np.where(np.asarray(alpha) > 8)
+    pad = max(6, min(H, W) // 150)
+    y0, y1 = max(0, ys.min() - pad), min(H, ys.max() + pad + 1)
+    x0, x1 = max(0, xs.min() - pad), min(W, xs.max() + pad + 1)
+    rgba = img.convert("RGB").copy()
+    rgba.putalpha(alpha)
+    return rgba.crop((x0, y0, x1, y1))
+
+
+def _mask(rgb: np.ndarray, threshold: float, keep: int, pick: list[float] | None,
+          erase: list[list[float]], debridge: int) -> np.ndarray:
     h, w, _ = rgb.shape
     lab = to_lab(rgb)
     b = max(4, min(h, w) // 60)
@@ -79,6 +112,8 @@ def cutout(img: Image.Image, threshold: float, keep: int) -> Image.Image:
     m = max(3, min(h, w) // 70)
     mask[:m] = mask[-m:] = False
     mask[:, :m] = mask[:, -m:] = False
+    for x0, y0, x1, y1 in erase:
+        mask[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)] = False
     # 3. Feine Schraffuren verbinden, Umriss schließen.
     k = max(2, min(h, w) // 200)
     mask = ndimage.binary_closing(mask, structure=np.ones((3, 3)), iterations=k)
@@ -96,19 +131,27 @@ def cutout(img: Image.Image, threshold: float, keep: int) -> Image.Image:
     if n == 0:
         raise ValueError("kein Motiv gefunden")
     sizes = ndimage.sum(mask, labels, range(1, n + 1))
+    if pick:
+        x0, y0, x1, y1 = pick
+        field = np.zeros_like(mask)
+        field[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)] = True
+        sizes = ndimage.sum(mask & field, labels, range(1, n + 1))
     order = np.argsort(sizes)[::-1]
     biggest = sizes[order[0]]
+    if biggest == 0:
+        raise ValueError("kein Motiv im gewählten Feld")
     kept = [i + 1 for i in order[:keep] if sizes[i] > biggest * 0.04]
-    mask = np.isin(labels, kept)
-    mask = ndimage.binary_fill_holes(mask)
-    ys, xs = np.where(mask)
-    pad = max(6, min(h, w) // 100)
-    y0, y1 = max(0, ys.min() - pad), min(h, ys.max() + pad + 1)
-    x0, x1 = max(0, xs.min() - pad), min(w, xs.max() + pad + 1)
-    alpha = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))
-    rgba = img.convert("RGB").copy()
-    rgba.putalpha(alpha)
-    return rgba.crop((x0, y0, x1, y1))
+    mask = ndimage.binary_fill_holes(np.isin(labels, kept))
+    if debridge:
+        # Dünne Brücken zu Schriftresten kappen: schrumpfen, größtes Stück
+        # behalten, innerhalb der alten Maske wieder auf die alte Kante wachsen.
+        core = ndimage.binary_erosion(mask, iterations=debridge)
+        labels, n = ndimage.label(core)
+        if n:
+            sizes = ndimage.sum(core, labels, range(1, n + 1))
+            core = labels == (int(np.argmax(sizes)) + 1)
+            mask = ndimage.binary_dilation(core, iterations=debridge + 1, mask=mask)
+    return mask
 
 
 def year_of(*texts: str) -> str:
@@ -157,7 +200,8 @@ def main(only: list[str]) -> None:
                 x0, y0, x1, y1 = a["crop"]
                 W, H = img.size
                 img = img.crop((int(x0 * W), int(y0 * H), int(x1 * W), int(y1 * H)))
-            out = cutout(img, a.get("threshold", 10), a.get("keep", 1))
+            out = cutout(img, a.get("threshold", 10), a.get("keep", 1), a.get("pick"),
+                         a.get("erase"), a.get("debridge", 0))
             if a.get("rotate"):
                 out = out.rotate(a["rotate"], expand=True)
             if a.get("flip"):
