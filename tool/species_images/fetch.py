@@ -356,9 +356,9 @@ def fetch() -> None:
     raw = HERE / "raw"
     raw.mkdir(parents=True, exist_ok=True)
     credits_file = raw / "credits.json"
-    credits = json.loads(credits_file.read_text(encoding="utf-8")) if credits_file.exists() else {}
-    credits = {sid: c for sid, c in credits.items() if selection.get(sid) == c.get("title")}
+    credits = {}
     failed = []
+    by_title: dict[str, Path] = {}  # dieselbe Tafel dient oft mehreren Arten
     for sid, title in selection.items():
         dest = raw / f"{sid}.jpg"
         if not title:
@@ -371,21 +371,26 @@ def fetch() -> None:
         if not license_ok(info["license"]):
             print(f"{sid}: license not allowed: {info['license']}", file=sys.stderr)
             continue
-        if sid in credits and dest.exists() and dest.stat().st_size > 20_000:
+        if dest.exists() and dest.stat().st_size > 20_000:
             print(f"{sid}: already there", flush=True)
-            continue
-        # Kleine Originale direkt laden (keine Vorschau nötig), große als 1920er Vorschau.
-        small = (info.get("width") or 9999) <= 2600 and info.get("mime") == "image/jpeg"
-        url = info["url"] if small and info.get("url") else info["thumb"]
-        try:
-            download(url, dest)
-        except RuntimeError as e:
-            failed.append(sid)
-            print(f"{sid}: {e}", file=sys.stderr)
-            continue
+        elif title in by_title:
+            dest.write_bytes(by_title[title].read_bytes())
+            print(f"{sid}: copied from {by_title[title].name}", flush=True)
+        else:
+            # Kleine Originale direkt laden (keine Vorschau nötig), große als 1920er Vorschau.
+            small = (info.get("width") or 9999) <= 2600 and info.get("mime") == "image/jpeg"
+            url = info["url"] if small and info.get("url") else info["thumb"]
+            try:
+                download(url, dest)
+                time.sleep(8)  # Wikimedia drosselt Originale nach wenigen Abrufen je Minute
+            except RuntimeError as e:
+                failed.append(sid)
+                print(f"{sid}: {e}", file=sys.stderr)
+                continue
+            print(f"{sid}: ok ({info['license']})", flush=True)
+        by_title[title] = dest
         credits[sid] = info
         credits_file.write_text(json.dumps(credits, ensure_ascii=False, indent=1), encoding="utf-8")
-        print(f"{sid}: ok ({info['license']})", flush=True)
     credits_file.write_text(json.dumps(credits, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"fetch: {len(credits)} loaded, failed: {failed}", flush=True)
     extra_candidates()
@@ -401,10 +406,10 @@ def extra_candidates() -> None:
         titles: list[str] = []
         try:
             for q in queries:
-                for t in search(q, 12):
+                for t in search(q, 10):
                     if t not in titles and not SKIP_TITLE.search(t):
                         titles.append(t)
-            infos = [i for i in file_info(titles[:60], 360) if license_ok(i["license"])][:30]
+            infos = [i for i in file_info(titles[:50], 330) if license_ok(i["license"])][:14]
             for n, info in enumerate(infos):
                 if info["thumb"]:
                     dest = HERE / "candidates" / sid / f"x{n:02d}.jpg"
