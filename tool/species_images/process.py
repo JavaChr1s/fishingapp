@@ -14,6 +14,7 @@ adjust.json, alle Felder optional:
              "pick": [x0, y0, x1, y1],   # Tafel mit mehreren Fischen: den Fisch in diesem Feld nehmen
              "erase": [[x0, y0, x1, y1]], # Felder mit Beschriftung, die nicht zum Fisch gehören
              "debridge": 3,              # Schrift abtrennen, die den Fisch berührt
+             "max_hole": 0.001,          # Lücken über diesem Flächenanteil offen lassen (Krebsbeine)
              "flip": true,               # horizontal spiegeln (Kopf soll nach rechts zeigen)
              "threshold": 14,            # Farbabstand zum örtlichen Papierton, ab dem ein Pixel zum Fisch zählt (Standard 10)
              "keep": 1,                  # Anzahl der größten Bildteile, die erhalten bleiben
@@ -55,7 +56,8 @@ WORK = 1400  # längste Kante, auf der die Maske berechnet wird
 
 
 def cutout(img: Image.Image, threshold: float, keep: int, pick: list[float] | None = None,
-           erase: list[list[float]] | None = None, debridge: int = 0) -> Image.Image:
+           erase: list[list[float]] | None = None, debridge: int = 0,
+           max_hole: float = 0) -> Image.Image:
     """Trennt den Fisch vom Papier.
 
     Kupferstiche sind am Bauch oft so hell wie das Papier. Deshalb wird nicht
@@ -72,7 +74,7 @@ def cutout(img: Image.Image, threshold: float, keep: int, pick: list[float] | No
     small = img.convert("RGB")
     if scale < 1:
         small = small.resize((round(W * scale), round(H * scale)), Image.Resampling.LANCZOS)
-    mask = _mask(np.asarray(small, dtype=np.float64), threshold, keep, pick, erase or [], debridge)
+    mask = _mask(np.asarray(small, dtype=np.float64), threshold, keep, pick, erase or [], debridge, max_hole)
     alpha = Image.fromarray((mask * 255).astype(np.uint8))
     if scale < 1:
         alpha = alpha.resize((W, H), Image.Resampling.BICUBIC)
@@ -88,8 +90,22 @@ def cutout(img: Image.Image, threshold: float, keep: int, pick: list[float] | No
     return rgba.crop((x0, y0, x1, y1))
 
 
+def _fill(mask: np.ndarray, max_hole: float) -> np.ndarray:
+    """Füllt Löcher. Mit `max_hole` (Anteil der Bildfläche) bleiben große
+    Lücken offen, etwa zwischen den Beinen eines Krebses."""
+    filled = ndimage.binary_fill_holes(mask)
+    if not max_hole:
+        return filled
+    holes, n = ndimage.label(filled & ~mask)
+    if n == 0:
+        return filled
+    sizes = ndimage.sum(np.ones_like(holes), holes, range(1, n + 1))
+    big = np.isin(holes, [i + 1 for i in range(n) if sizes[i] > max_hole * mask.size])
+    return filled & ~big
+
+
 def _mask(rgb: np.ndarray, threshold: float, keep: int, pick: list[float] | None,
-          erase: list[list[float]], debridge: int) -> np.ndarray:
+          erase: list[list[float]], debridge: int, max_hole: float) -> np.ndarray:
     h, w, _ = rgb.shape
     lab = to_lab(rgb)
     b = max(4, min(h, w) // 60)
@@ -123,9 +139,10 @@ def _mask(rgb: np.ndarray, threshold: float, keep: int, pick: list[float] | None
         if sl is None:
             continue
         hh, ww = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
-        if hh > 0.9 * h and ww > 0.9 * w:
+        # Ein Rahmen ist groß, aber fast leer. Ein Fisch, der das Bild füllt, bleibt.
+        if hh > 0.9 * h and ww > 0.9 * w and (labels[sl] == i).sum() < 0.2 * hh * ww:
             mask[labels == i] = False
-    mask = ndimage.binary_fill_holes(mask)
+    mask = _fill(mask, max_hole)
     mask = ndimage.binary_opening(mask, structure=np.ones((3, 3)), iterations=max(1, k // 2))
     labels, n = ndimage.label(mask)
     if n == 0:
@@ -141,7 +158,7 @@ def _mask(rgb: np.ndarray, threshold: float, keep: int, pick: list[float] | None
     if biggest == 0:
         raise ValueError("kein Motiv im gewählten Feld")
     kept = [i + 1 for i in order[:keep] if sizes[i] > biggest * 0.04]
-    mask = ndimage.binary_fill_holes(np.isin(labels, kept))
+    mask = _fill(np.isin(labels, kept), max_hole)
     if debridge:
         # Dünne Brücken zu Schriftresten kappen: schrumpfen, größtes Stück
         # behalten, innerhalb der alten Maske wieder auf die alte Kante wachsen.
@@ -206,7 +223,7 @@ def main(only: list[str]) -> None:
                 W, H = img.size
                 img = img.crop((int(x0 * W), int(y0 * H), int(x1 * W), int(y1 * H)))
             out = cutout(img, a.get("threshold", 10), a.get("keep", 1), a.get("pick"),
-                         a.get("erase"), a.get("debridge", 0))
+                         a.get("erase"), a.get("debridge", 0), a.get("max_hole", 0))
             if a.get("rotate"):
                 out = out.rotate(a["rotate"], expand=True)
             if a.get("flip"):

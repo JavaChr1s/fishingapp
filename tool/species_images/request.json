@@ -1,49 +1,5 @@
 {
  "mode": "fetch",
- "run": 6,
- "extra": {
-  "regenbogenforelle": [
-   "\"rainbow trout\" Raver",
-   "\"Oncorhynchus mykiss\" illustration",
-   "\"Salmo irideus\"",
-   "\"Salmo gairdneri\"",
-   "Regenbogenforelle Zeichnung",
-   "\"rainbow trout\" drawing"
-  ],
-  "graskarpfen": [
-   "\"Ctenopharyngodon idella\" illustration",
-   "\"grass carp\" drawing",
-   "\"Ctenopharyngodon idellus\""
-  ],
-  "edelkrebs": [
-   "\"Astacus astacus\" illustration",
-   "\"Astacus fluviatilis\"",
-   "Edelkrebs Zeichnung",
-   "\"noble crayfish\" drawing"
-  ],
-  "steinkrebs": [
-   "\"Astacus torrentium\"",
-   "\"Austropotamobius torrentium\" illustration"
-  ],
-  "moderlieschen": [
-   "\"Leucaspius delineatus\"",
-   "Moderlieschen"
-  ],
-  "finte": [
-   "\"Alosa fallax\"",
-   "\"Alosa finta\"",
-   "\"Clupea finta\"",
-   "\"twaite shad\""
-  ],
-  "weissflossengruendling": [
-   "\"Romanogobio belingi\"",
-   "\"Gobio albipinnatus\"",
-   "\"Romanogobio albipinnatus\""
-  ],
-  "bachsaibling": [
-   "\"Salvelinus fontinalis\" illustration",
-   "\"brook trout\" Raver",
-   "\"Salmo fontinalis\""
-  ]
- }
+ "run": 7,
+ "extra": {}
 }

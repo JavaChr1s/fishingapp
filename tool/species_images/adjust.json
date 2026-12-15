@@ -587,13 +587,34 @@
   ]
  },
  "glattbutt": {
-  "crop": [
-   0.0,
-   0.0,
-   0.62,
-   1.0
+  "pick": [
+   0.1,
+   0.2,
+   0.6,
+   0.85
   ],
-  "threshold": 22
+  "erase": [
+   [
+    0.47,
+    0,
+    1,
+    0.415
+   ],
+   [
+    0.47,
+    0.595,
+    1,
+    1
+   ],
+   [
+    0.6,
+    0,
+    1,
+    1
+   ]
+  ],
+  "threshold": 18,
+  "debridge": 5
  },
  "meeraesche": {
   "flip": true
@@ -606,7 +627,8 @@
   "skip": true
  },
  "signalkrebs": {
-  "rotate": 90
+  "rotate": 90,
+  "max_hole": 0.002
  },
  "wolfsbarsch": {
   "crop": [
