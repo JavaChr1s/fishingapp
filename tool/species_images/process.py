@@ -14,6 +14,7 @@ adjust.json, alle Felder optional:
              "flip": true,               # horizontal spiegeln (Kopf soll nach rechts zeigen)
              "threshold": 40,            # Farbabstand zum Papier, ab dem ein Pixel zum Fisch zählt
              "keep": 1,                  # Anzahl der größten Bildteile, die erhalten bleiben
+             "rotate": 90,               # nach dem Freistellen gegen den Uhrzeigersinn drehen
              "skip": true}}              # Art nicht verwenden
 Benötigt: pillow, numpy, scipy.
 """
@@ -128,6 +129,8 @@ def main(only: list[str]) -> None:
                 W, H = img.size
                 img = img.crop((int(x0 * W), int(y0 * H), int(x1 * W), int(y1 * H)))
             out = cutout(img, a.get("threshold", 32), a.get("keep", 1))
+            if a.get("rotate"):
+                out = out.rotate(a["rotate"], expand=True)
             if a.get("flip"):
                 out = out.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
             out.thumbnail((MAX_W, MAX_H), Image.Resampling.LANCZOS)

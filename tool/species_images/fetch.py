@@ -347,7 +347,7 @@ def candidates() -> None:
 def fetch() -> None:
     selection = json.loads((HERE / "selection.json").read_text(encoding="utf-8"))
     titles = [t for t in selection.values() if t]
-    infos = {i["title"]: i for i in file_info(titles, 1600)}
+    infos = {i["title"]: i for i in file_info(sorted(set(titles)), 2400)}
     raw = HERE / "raw"
     credits = {}
     for sid, title in selection.items():
@@ -364,6 +364,34 @@ def fetch() -> None:
         credits[sid] = info
         print(f"{sid}: ok ({info['license']})", flush=True)
     (raw / "credits.json").write_text(json.dumps(credits, ensure_ascii=False, indent=1), encoding="utf-8")
+    extra_candidates()
+
+
+def extra_candidates() -> None:
+    """Zusätzliche Suchen für Arten ohne brauchbare Tafel. request.json:
+    {"extra": {"<art_id>": ["Suchbegriff", ...]}}; Ergebnis in candidates/."""
+    request = json.loads((HERE / "request.json").read_text(encoding="utf-8"))
+    out_file = HERE / "candidates.json"
+    result = json.loads(out_file.read_text(encoding="utf-8")) if out_file.exists() else {}
+    for sid, queries in request.get("extra", {}).items():
+        titles: list[str] = []
+        try:
+            for q in queries:
+                for t in search(q, 12):
+                    if t not in titles and not SKIP_TITLE.search(t):
+                        titles.append(t)
+            infos = [i for i in file_info(titles[:60], 360) if license_ok(i["license"])][:30]
+            for n, info in enumerate(infos):
+                if info["thumb"]:
+                    dest = HERE / "candidates" / sid / f"x{n:02d}.jpg"
+                    download(info["thumb"], dest)
+                    info["file"] = str(dest.relative_to(HERE))
+        except RuntimeError as e:
+            print(f"{sid}: extra search failed ({e})", file=sys.stderr)
+            continue
+        result[sid] = infos
+        out_file.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"{sid}: {len(infos)} extra candidates from {len(titles)} hits", flush=True)
 
 
 if __name__ == "__main__":
