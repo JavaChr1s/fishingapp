@@ -30,6 +30,13 @@ void main() {
       expect(t.contains(DateTime(2027, 3, 1)), isFalse);
     });
 
+    test('Schonzeit bis 28.02. endet im Schaltjahr am 29.02. desselben Jahres', () {
+      final s = ClosedSeason.parse('01-01/02-28');
+      expect(s.endsAfter(DateTime(2028, 2, 29)), DateTime(2028, 2, 29));
+      expect(s.endsAfter(DateTime(2028, 1, 10)), DateTime(2028, 2, 29));
+      expect(s.endsAfter(DateTime(2027, 1, 10)), DateTime(2027, 2, 28));
+    });
+
     test('ungültige Daten werden abgelehnt', () {
       expect(() => ClosedSeason.parse('13-01/14-01'), throwsFormatException);
       expect(() => ClosedSeason.parse('02-30/03-01'), throwsFormatException);

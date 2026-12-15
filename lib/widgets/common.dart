@@ -199,10 +199,14 @@ class ProLockedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Die Karte füllt die ganze Fläche, damit die runden Ecken auch dann
+    // stimmen, wenn der Inhalt kleiner ist als der verfügbare Platz.
     return ClipRRect(
       borderRadius: BorderRadius.circular(22),
-      child: SizedBox(
+      child: Container(
         height: height,
+        width: double.infinity,
+        color: theme.cardTheme.color ?? theme.colorScheme.surface,
         child: Stack(
           alignment: Alignment.center,
           children: [
@@ -210,12 +214,8 @@ class ProLockedCard extends StatelessWidget {
               Positioned.fill(
                 child: Opacity(opacity: 0.22, child: IgnorePointer(child: preview!)),
               ),
-            Container(
-              width: double.infinity,
+            Padding(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: preview == null ? theme.cardTheme.color : Colors.transparent,
-              ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,

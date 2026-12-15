@@ -93,9 +93,16 @@ class ClosedSeason {
   /// Nächster Tag nach Ende der Schonzeit, ausgehend von [date] (das in der Schonzeit liegt).
   DateTime endsAfter(DateTime date) {
     final day = DateTime(date.year, date.month, date.day);
-    var end = to.inYear(day.year);
-    if (end.isBefore(day)) end = to.inYear(day.year + 1);
+    var end = _lastDay(day.year);
+    if (end.isBefore(day)) end = _lastDay(day.year + 1);
     return end;
+  }
+
+  /// Letzter Schontag im Jahr [year]. „Bis 28.02.“ meint das Monatsende und
+  /// schließt in Schaltjahren den 29.02. ein (wie in [contains]).
+  DateTime _lastDay(int year) {
+    if (to.month == 2 && to.day == 28 && DayOfYear._isLeap(year)) return DateTime(year, 2, 29);
+    return to.inYear(year);
   }
 
   /// Nächster Beginn der Schonzeit ab [date].

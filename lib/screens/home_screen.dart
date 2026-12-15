@@ -142,13 +142,35 @@ class _Hero extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  ActionChip(
-                    backgroundColor: Colors.white.withValues(alpha: 0.15),
-                    avatar: loc.isLoading
-                        ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : Icon(loc.value != null ? Icons.my_location_rounded : Icons.place_rounded, size: 16, color: Colors.white),
-                    label: Text(state?.code ?? '–', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                    onPressed: () => ref.read(locationProvider.notifier).refresh(),
+                  Semantics(
+                    button: true,
+                    label: 'Bundesland ${state?.label ?? 'unbekannt'}, Standort aktualisieren',
+                    excludeSemantics: true,
+                    child: Material(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.28))),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => ref.read(locationProvider.notifier).refresh(),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              loc.isLoading
+                                  ? const SizedBox(
+                                      width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                  : Icon(loc.value != null ? Icons.my_location_rounded : Icons.place_rounded,
+                                      size: 16, color: Colors.white),
+                              const SizedBox(width: 6),
+                              Text(state?.code ?? '–',
+                                  style: theme.textTheme.labelLarge
+                                      ?.merge(const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -403,7 +425,8 @@ class _TodayRules extends ConsumerWidget {
                     runSpacing: 6,
                     children: [
                       Pill('${closed.length} in Schonzeit', color: AppColors.danger, icon: Icons.block_rounded),
-                      Pill('${soon.length} bald geschont', color: AppColors.caution, icon: Icons.schedule_rounded),
+                      if (soon.isNotEmpty)
+                        Pill('${soon.length} bald geschont', color: AppColors.caution, icon: Icons.schedule_rounded),
                     ],
                   ),
                   if (closed.isNotEmpty) ...[

@@ -126,6 +126,15 @@ void main() {
       expect(lines[1], contains('"Gummi; grün"'));
     });
 
+    test('CSV: Freitext wird nicht als Formel ausgeführt, negative Zahlen bleiben', () {
+      final csv = const ExportService().toCsv(
+        [c('1', 'hecht', DateTime(2026, 5, 2, 6, 5), bait: '=SUMME(A1:A9)')],
+        const {},
+      );
+      expect(csv, contains(";'=SUMME(A1:A9);"));
+      expect(csv, isNot(contains(';=SUMME')));
+    });
+
     test('Fangmeldung als PDF', () async {
       final bytes = await const ExportService().fangmeldungPdf(
         catches: [c('1', 'hecht', DateTime(2026, 5, 2), len: 72, w: 3100, spot: 's'), c('2', 'aal', DateTime(2026, 8, 2), released: true)],

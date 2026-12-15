@@ -58,7 +58,10 @@ class ExportService {
   }
 
   static String _escape(String s) {
-    if (s.contains(';') || s.contains('"') || s.contains('\n')) {
+    // Freitext wie „=SUMME(…)“ darf in Excel nicht als Formel ausgeführt werden.
+    // Zahlen wie „-2,5“ bleiben unverändert.
+    if (RegExp(r'^[=+\-@\t\r]').hasMatch(s) && !RegExp(r'^-?\d+(,\d+)?$').hasMatch(s)) s = "'$s";
+    if (s.contains(';') || s.contains('"') || s.contains('\n') || s.contains('\r')) {
       return '"${s.replaceAll('"', '""')}"';
     }
     return s;

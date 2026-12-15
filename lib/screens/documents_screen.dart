@@ -37,7 +37,10 @@ class DocumentsScreen extends ConsumerWidget {
       body: !isPro
           ? const Padding(
               padding: EdgeInsets.all(16),
-              child: ProLockedCard(feature: ProFeature.documents, height: double.infinity),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ProLockedCard(feature: ProFeature.documents),
+              ),
             )
           : docs.isEmpty
               ? EmptyState(

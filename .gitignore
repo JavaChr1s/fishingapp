@@ -46,3 +46,14 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Lokale Schlüssel (Google Maps SDK)
+ios/Flutter/Secrets.xcconfig
+
+# Fischtafeln: Rohbilder und Suchergebnisse (lädt der Workflow „Species images“ neu)
+tool/species_images/raw/*.jpg
+tool/species_images/candidates/
+tool/species_images/works/
+tool/species_images/__pycache__/
+tool/species_images/candidates.json
+tool/species_images/works.json

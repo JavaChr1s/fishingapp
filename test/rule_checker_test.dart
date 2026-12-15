@@ -40,6 +40,11 @@ void main() {
       expect(r.findings.map((f) => f.title), contains('Mindestmaß 40 cm – bitte messen'));
     });
 
+    test('Übersicht ohne Fang: Mindestmaß allein ist keine Einschränkung', () {
+      final r = checker.check(speciesId: 'zander', date: DateTime(2027, 8, 1), regulation: nw, askForLength: false);
+      expect(r.status, CheckStatus.allowed);
+    });
+
     test('Lachs ist ganzjährig geschont', () {
       final r = checker.check(speciesId: 'lachs', date: DateTime(2027, 8, 1), lengthCm: 70, regulation: nw);
       expect(r.status, CheckStatus.mustRelease);

@@ -7,7 +7,8 @@
       Nach dem Abgleich `verification` auf `official` setzen. Anleitung: `assets/regulations/README.md`.
 - [ ] `AppInfo.supportEmail` und `AppInfo.privacyUrl` in `lib/core/app_info.dart` eintragen.
 - [ ] Datenschutzerklärung veröffentlichen (Standort → Bright Sky/DWD, Kartenkacheln → OpenStreetMap,
-      In-App-Käufe → Apple/Google; keine eigenen Server, keine Analyse).
+      Teichsuche → eigener Cloudflare-Worker + Google Places, Google-Karte → Google Maps SDK,
+      In-App-Käufe → Apple/Google; keine Analyse).
 - [ ] App-Namen final prüfen (Markenrecherche DPMA/EUIPO für „Kescher“) und ggf. in `AppInfo.name`,
       `ios/Runner/Info.plist` (CFBundleDisplayName) und `AndroidManifest.xml` ändern.
 - [ ] Bundle-ID/Application-ID festlegen (derzeit `de.kescher.kescher`).
@@ -19,6 +20,27 @@
       (z. B. MapTiler, Stadia) – die OSM-Server sind nicht für App-Traffic gedacht.
 - [ ] Android: Release-Signatur einrichten (`android/app/build.gradle.kts`).
 - [ ] Small Business Program bei Apple und Google beantragen (15 % statt 30 %).
+
+### Forellenhöfe (Google-Karte + Teich-API)
+
+- [x] Worker ist eingerichtet (15.12.2026): `https://kescher-ponds.empty-grass-ee03.workers.dev`,
+      KV-Namespace `kescher-ponds-cache`, Secret `APP_TOKEN` gesetzt. Prüfen: `/v1/health` liefert `{"ok":true}`.
+      Erneut deployen nach Code-Änderungen: `cd server/ponds-worker && npx wrangler deploy`.
+- [ ] In der Google Cloud Console *Places API (New)* aktivieren, einen Key nur dafür anlegen und im
+      Cloudflare-Dashboard beim Worker als Secret `GOOGLE_PLACES_KEY` eintragen. Ohne Key liefert der
+      Worker die Teiche aus OpenStreetMap ohne Sterne.
+- [ ] In der Google Cloud Console *Maps SDK for iOS* und *Maps SDK for Android* aktivieren, je einen Key
+      anlegen und auf Bundle-ID bzw. Paketname + SHA-1 beschränken.
+- [ ] iOS: `ios/Flutter/Secrets.xcconfig.example` nach `Secrets.xcconfig` kopieren und den Key eintragen.
+- [ ] Android: in `~/.gradle/gradle.properties` oder `android/local.properties` `googleMapsKey=…` setzen.
+- [ ] Build mit allen Werten:
+      ```bash
+      flutter build ipa --dart-define=GOOGLE_MAPS=true \
+        --dart-define=PONDS_API_URL=https://kescher-ponds.empty-grass-ee03.workers.dev \
+        --dart-define=PONDS_API_TOKEN=<APP_TOKEN>
+      ```
+      Ohne `GOOGLE_MAPS=true` zeigt die App nur die Liste (keine Karte), ohne `PONDS_API_URL`
+      einen Hinweis, dass die Teichsuche nicht eingerichtet ist.
 
 ## Bei jeder Regeländerung
 

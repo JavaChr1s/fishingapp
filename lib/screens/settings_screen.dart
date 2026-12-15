@@ -16,6 +16,7 @@ import '../services/export_service.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
 import '../widgets/species_picker.dart';
+import 'image_credits_screen.dart';
 import 'paywall_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -95,12 +96,15 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ]),
           const SizedBox(height: 8),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Schonzeit-Erinnerungen'),
-            subtitle: const Text('Benachrichtigung, wenn für deine Lieblingsarten eine Schonzeit beginnt oder endet'),
-            value: s.seasonReminders,
-            onChanged: (v) => notifier.updateSettings((x) => x.copyWith(seasonReminders: v)),
+          SectionCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: SwitchListTile(
+              secondary: const Icon(Icons.notifications_active_rounded),
+              title: const Text('Schonzeit-Erinnerungen'),
+              subtitle: const Text('Benachrichtigung, wenn für deine Lieblingsarten eine Schonzeit beginnt oder endet'),
+              value: s.seasonReminders,
+              onChanged: (v) => notifier.updateSettings((x) => x.copyWith(seasonReminders: v)),
+            ),
           ),
           const SectionTitle('Daten & Export'),
           SectionCard(
@@ -168,6 +172,13 @@ class SettingsScreen extends ConsumerWidget {
                 leading: Icon(Icons.info_outline_rounded),
                 title: Text('Datenquellen'),
                 subtitle: Text('Wetter: Deutscher Wetterdienst via Bright Sky · Karte: © OpenStreetMap-Mitwirkende'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.image_rounded),
+                title: const Text('Bildnachweise'),
+                subtitle: const Text('Herkunft und Lizenzen der Fischtafeln'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => ImageCreditsScreen.open(context),
               ),
             ]),
           ),

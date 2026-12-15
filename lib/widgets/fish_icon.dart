@@ -3,26 +3,59 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/species_catalog.dart';
+import '../data/species_images.dart';
 import '../models/species.dart';
 
-/// Gezeichnete Fisch-Illustration (ohne Bildrechte), eingefärbt je Art.
+/// Fisch-Abbildung einer Art.
+///
+/// Gibt es eine freie Fischtafel (siehe [speciesImageFor]), wird sie gezeigt,
+/// sonst die gezeichnete, je Art eingefärbte Silhouette. Sehr kleine Icons
+/// (unter [minImageSize]) bleiben immer gezeichnet, weil Kupferstiche dort
+/// nicht mehr lesbar sind.
 class FishIcon extends StatelessWidget {
-  const FishIcon({super.key, required this.speciesId, this.size = 48, this.mirrored = false});
+  const FishIcon({
+    super.key,
+    required this.speciesId,
+    this.size = 48,
+    this.mirrored = false,
+    this.drawnOnly = false,
+  });
 
   final String speciesId;
   final double size;
   final bool mirrored;
 
+  /// Erzwingt die gezeichnete Silhouette.
+  final bool drawnOnly;
+
+  static const double minImageSize = 20;
+
   @override
   Widget build(BuildContext context) {
+    final drawn = _drawn();
+    final image = drawnOnly || size < minImageSize ? null : speciesImageFor(speciesId);
+    Widget w = image == null
+        ? drawn
+        : Image.asset(
+            image.assetPath,
+            width: size * 1.6,
+            height: size,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
+            semanticLabel: findSpecies(speciesId)?.name,
+            errorBuilder: (_, _, _) => drawn,
+          );
+    if (mirrored) w = Transform.flip(flipX: true, child: w);
+    return SizedBox(width: size * 1.6, height: size, child: w);
+  }
+
+  Widget _drawn() {
     final s = findSpecies(speciesId);
     final painter = FishPainter(
       shape: s?.shape ?? FishShape.classic,
       color: Color(s?.color ?? 0xFF8899AA),
     );
-    Widget w = CustomPaint(size: Size(size * 1.6, size), painter: painter);
-    if (mirrored) w = Transform.flip(flipX: true, child: w);
-    return SizedBox(width: size * 1.6, height: size, child: w);
+    return CustomPaint(size: Size(size * 1.6, size), painter: painter);
   }
 }
 

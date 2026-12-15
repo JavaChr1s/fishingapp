@@ -1,0 +1,22 @@
+name = "kescher-ponds"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# KV-Namespace „kescher-ponds-cache“ (angelegt am 15.12.2026).
+# Für ein anderes Konto: npx wrangler kv namespace create PONDS_KV und die id hier eintragen.
+[[kv_namespaces]]
+binding = "PONDS_KV"
+id = "f03fb20fad014a97ba45b688185bee91"
+
+[vars]
+# Sterne-Abrufe (Text Search Enterprise) pro Monat, 1.000 sind frei.
+MONTHLY_GOOGLE_BUDGET = "950"
+# Entdecken-Abrufe (Text Search Pro) pro Monat, 5.000 sind frei.
+DISCOVERY_BUDGET = "4500"
+# Google-Abrufe pro Gerät und Tag.
+DEVICE_DAILY_LIMIT = "15"
+MAX_RADIUS_KM = "50"
+
+# Secrets (nicht hier eintragen!):
+#   npx wrangler secret put GOOGLE_PLACES_KEY
+#   npx wrangler secret put APP_TOKEN
