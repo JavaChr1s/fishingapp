@@ -138,7 +138,7 @@ def api(params: dict) -> dict:
     raise RuntimeError(f"API failed: {url}")
 
 
-PAUSE = 1.5
+PAUSE = 0.8
 
 
 def _retry_after(e: "urllib.error.HTTPError", attempt: int) -> int:
@@ -247,7 +247,6 @@ WORK_CATEGORIES = [
     "Category:Allgemeine Naturgeschichte der Fische",
     "Category:Ichthyologie, ou Histoire naturelle des poissons",
     "Category:Unsere Süßwasserfische",
-    "Category:Marcus Elieser Bloch",
 ]
 WORK_SEARCHES = [
     'intitle:"Unsere Süßwasserfische"',
@@ -277,15 +276,29 @@ def works() -> None:
         titles += [t for t in found if t not in titles]
     titles = [t for t in titles if not SKIP_TITLE.search(t)]
     print(f"total {len(titles)} files", flush=True)
-    infos = [i for i in file_info(titles, 240) if license_ok(i["license"])]
+    out_file = HERE / "works.json"
+    known = {i["title"]: i for i in json.loads(out_file.read_text(encoding="utf-8"))} if out_file.exists() else {}
+    new_titles = [t for t in titles if t not in known]
+    for i in file_info(new_titles, 240):
+        if license_ok(i["license"]):
+            known[i["title"]] = i
+    infos = sorted(known.values(), key=lambda i: i["title"])
+    out_file.write_text(json.dumps(infos, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"metadata for {len(infos)} plates written", flush=True)
     out_dir = HERE / "works"
+    started = time.time()
     for n, info in enumerate(infos):
-        if info["thumb"]:
+        if time.time() - started > 35 * 60:
+            print("time budget reached; run again to continue")
+            break
+        if info.get("thumb"):
             dest = out_dir / f"{n:04d}.jpg"
-            if not dest.exists():
+            if info.get("file") != str(dest.relative_to(HERE)) or not dest.exists():
                 download(info["thumb"], dest)
             info["file"] = str(dest.relative_to(HERE))
-    (HERE / "works.json").write_text(json.dumps(infos, ensure_ascii=False, indent=1), encoding="utf-8")
+        if n % 50 == 0:
+            out_file.write_text(json.dumps(infos, ensure_ascii=False, indent=1), encoding="utf-8")
+    out_file.write_text(json.dumps(infos, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"saved {len(infos)} plates")
 
 

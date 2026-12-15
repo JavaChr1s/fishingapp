@@ -48,7 +48,7 @@ const List<Rig> rigCatalog = [
       _P(_K.sinkerFixed, 'Olivenblei + Schrote'),
       _P(_K.swivel, 'Wirbel'),
       _P(_K.leader, 'Vorfach 30–60 cm'),
-      _P(_K.hook, 'Haken passend zum Köder'),
+      _P(_K.hook, 'Haken mit Wurm, Made oder Mais'),
     ],
     steps: [
       'Stopperknoten auf die Hauptschnur binden, dann Perle und Laufpose auffädeln.',
@@ -72,7 +72,7 @@ const List<Rig> rigCatalog = [
       _P(_K.waggler, 'Waggler 4–12 g, an der Öse'),
       _P(_K.shot, 'Fixierschrote + Kette'),
       _P(_K.leader, 'Vorfach 0,12–0,16 mm'),
-      _P(_K.hook, 'Haken Gr. 12–18'),
+      _P(_K.hook, 'Haken Gr. 12–18, Made'),
     ],
     steps: [
       'Waggler mit einem Wagglerverbinder zwischen zwei Schroten fixieren.',
@@ -148,7 +148,7 @@ const List<Rig> rigCatalog = [
       _P(_K.bead, 'Gummiperle'),
       _P(_K.swivel, 'Wirbel als Stopper'),
       _P(_K.leader, 'Vorfach 30–80 cm'),
-      _P(_K.hook, 'Haken passend zum Köder'),
+      _P(_K.hook, 'Haken passend zum Köder, z. B. Wurm'),
     ],
     steps: [
       'Laufblei (oder Anti-Tangle-Boom) auf die Hauptschnur fädeln.',

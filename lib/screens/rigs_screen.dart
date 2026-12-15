@@ -91,15 +91,7 @@ class RigCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 46,
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.07),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: RigDiagram(parts: rig.parts, compact: true),
-            ),
+            SizedBox(width: 78, child: RigDiagram(rig: rig, compact: true, height: 96)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -161,7 +153,7 @@ class RigDetailScreen extends StatelessWidget {
           const SizedBox(height: 12),
           Text(rig.howItWorks, style: theme.textTheme.bodyLarge),
           const SectionTitle('Aufbau'),
-          SectionCard(child: RigDiagram(parts: rig.parts)),
+          RigDiagram(rig: rig),
           const SectionTitle('So baust du sie'),
           SectionCard(
             child: Column(children: [
