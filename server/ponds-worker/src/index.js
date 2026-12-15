@@ -30,6 +30,8 @@ export const DEFAULTS = {
   DISCOVERY_BUDGET: 4500,
   DEVICE_DAILY_LIMIT: 15,
   OSM_CACHE_SECONDS: 7 * 24 * 3600,
+  OSM_EMPTY_CACHE_SECONDS: 6 * 3600,
+  OSM_TIMEOUT_MS: 8000,
   GOOGLE_COORD_SECONDS: 29 * 24 * 3600,
   MAX_RADIUS_KM: 50,
 };
@@ -47,14 +49,29 @@ const FIELDS_ENTERPRISE = [
 // Nur Felder der Pro-SKU: günstiger, 5.000 Abrufe pro Monat frei.
 const FIELDS_DISCOVERY = ['places.id', 'places.displayName', 'places.location'].join(',');
 const GOOGLE_QUERY = 'Forellenhof Forellensee Angelteich Angelpark';
-// Öffentliche Overpass-Server. Der erste, der antwortet, gewinnt; die anderen
-// springen ein, wenn einer überlastet ist oder Anfragen ablehnt.
+// Öffentliche Overpass-Server, in dieser Reihenfolge. Stand 12/2026 aus einem
+// Worker heraus getestet: openstreetmap.fr antwortet in 1–2 s, overpass-api.de
+// lehnt Verbindungen von Cloudflare ab (521), private.coffee fiel zeitweise aus.
 const OVERPASS_URLS = [
-  'https://overpass-api.de/api/interpreter',
+  'https://overpass.openstreetmap.fr/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass-api.de/api/interpreter',
 ];
-const NAME_PATTERN = 'Forelle|Angel|Fischzucht|Fischteich|Fischerhof|Fliegenfisch';
+// Bewusst eng: „Angel“ allein träfe auch „Pizzeria Angelo“ und „evangelisch“.
+const NAME_PATTERN =
+  'Forellen|Angel(park|teich|see|paradies|hof|anlage|weiher|oase)|Fischzucht|Fischteich|Fischerhof|Fliegenfisch';
+const NAME_RE = new RegExp(NAME_PATTERN, 'i');
+// Vereinsgewässer sind keine Angelteiche für Tagesgäste.
+const CLUB_RE = /verein|e\.\s?v\.|\b(asv|sfv|sfc|fsv|sav|afv|bsv|ksfv)\b|gemeinschaft|\bclub\b/i;
+// Schlagworte mit Index (schnell), dazu Namenssuche nur in wenigen Kategorien.
+const NAME_TAGS = [
+  ['amenity', 'restaurant'],
+  ['amenity', 'cafe'],
+  ['amenity', 'fast_food'],
+  ['tourism', 'attraction'],
+  ['shop', 'seafood'],
+  ['leisure', 'sports_centre'],
+];
 
 export default {
   async fetch(request, env, ctx) {
@@ -193,14 +210,21 @@ export function osmCellKey(lat, lng, radiusKm) {
 export function overpassQuery(lat, lng, radiusKm) {
   const r = Math.round((radiusKm <= 10 ? 10 : radiusKm <= 25 ? 25 : 50) * 1000 + 8000);
   const around = `(around:${r},${lat.toFixed(3)},${lng.toFixed(3)})`;
-  return `[out:json][timeout:25];(
+  const byName = NAME_TAGS.map(([k, v]) => `nwr["${k}"="${v}"]["name"~"${NAME_PATTERN}",i]${around};`).join('\n');
+  return `[out:json][timeout:8];(
 nwr["leisure"="fishing"]["name"]${around};
-nwr["landuse"="aquaculture"]["name"~"${NAME_PATTERN}",i]${around};
-nwr["name"~"${NAME_PATTERN}",i]["tourism"]${around};
-nwr["name"~"${NAME_PATTERN}",i]["amenity"]${around};
-nwr["name"~"${NAME_PATTERN}",i]["shop"]${around};
-nwr["name"~"${NAME_PATTERN}",i]["leisure"]${around};
+nwr["landuse"="aquaculture"]["name"]${around};
+nwr["sport"="fishing"]["name"]${around};
+${byName}
 );out center tags 300;`;
+}
+
+/** Angelteich für Tagesgäste? Namen wie „Forellenhof“ zählen immer, Vereine nie. */
+export function isPond(tags) {
+  const name = tags.name || '';
+  if (NAME_RE.test(name)) return true;
+  if (CLUB_RE.test(name)) return false;
+  return tags.leisure === 'fishing' || tags.sport === 'fishing';
 }
 
 export function parseOverpass(data) {
@@ -210,7 +234,7 @@ export function parseOverpass(data) {
     const t = el.tags || {};
     const lat = el.lat ?? (el.center && el.center.lat);
     const lng = el.lon ?? (el.center && el.center.lon);
-    if (!t.name || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    if (!t.name || !Number.isFinite(lat) || !Number.isFinite(lng) || !isPond(t)) continue;
     const key = `${t.name.toLowerCase()}|${lat.toFixed(3)}|${lng.toFixed(3)}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -244,12 +268,20 @@ async function osmPonds(env, ctx, lat, lng, radiusKm, doFetch) {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'KescherPondsWorker/1.0' },
         body,
+        signal: AbortSignal.timeout(num(env.OSM_TIMEOUT_MS, DEFAULTS.OSM_TIMEOUT_MS)),
       });
       if (!res.ok) {
         errors.push(`${host}: ${res.status}`);
         continue;
       }
-      list = parseOverpass(await res.json());
+      // Overpass meldet Ausfälle und Zeitüberschreitungen teils mit Status 200:
+      // als HTML-Seite oder als JSON mit „remark“ und leerer Liste.
+      const data = await res.json();
+      if (!data || !Array.isArray(data.elements) || (data.remark && data.elements.length === 0)) {
+        errors.push(`${host}: ${String((data && data.remark) || 'keine Daten').slice(0, 80)}`);
+        continue;
+      }
+      list = parseOverpass(data);
       break;
     } catch (e) {
       errors.push(`${host}: ${String(e && e.message ? e.message : e).slice(0, 80)}`);
@@ -258,7 +290,10 @@ async function osmPonds(env, ctx, lat, lng, radiusKm, doFetch) {
   // Fehler nicht cachen, damit der nächste Aufruf es neu versucht.
   if (!list) return { list: [], ok: false, errors };
   if (env.PONDS_KV) {
-    const ttl = num(env.OSM_CACHE_SECONDS, DEFAULTS.OSM_CACHE_SECONDS);
+    // Eine leere Liste nur kurz merken: Sie kann auch an lückenhaften Daten liegen.
+    const ttl = list.length
+      ? num(env.OSM_CACHE_SECONDS, DEFAULTS.OSM_CACHE_SECONDS)
+      : DEFAULTS.OSM_EMPTY_CACHE_SECONDS;
     const put = env.PONDS_KV.put(key, JSON.stringify(list), { expirationTtl: ttl });
     if (ctx && ctx.waitUntil) ctx.waitUntil(put);
     else await put;

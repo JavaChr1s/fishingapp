@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { mergeLive, mergeCached, nameSimilar, parseOverpass, takeBudget, osmCellKey, haversineKm } from '../src/index.js';
+import worker, { mergeLive, mergeCached, nameSimilar, parseOverpass, takeBudget, osmCellKey, haversineKm, isPond, overpassQuery } from '../src/index.js';
 
 class MemKV {
   constructor() { this.m = new Map(); this.puts = []; }
@@ -149,7 +149,7 @@ test('falls back to the next Overpass server and does not cache a failure', asyn
   const e = env({
     __fetch: async (url) => {
       seen.push(url);
-      if (url.includes('overpass-api.de')) return new Response('busy', { status: 429 });
+      if (url.includes('openstreetmap.fr')) return new Response('busy', { status: 429 });
       if (url.includes('overpass')) return new Response(JSON.stringify(overpass), { status: 200 });
       return new Response(JSON.stringify(google), { status: 200 });
     },
@@ -162,6 +162,45 @@ test('falls back to the next Overpass server and does not cache a failure', asyn
   const b2 = await (await worker.fetch(req('lat=51.2&lng=7.1&ratings=0'), down)).json();
   assert.equal(b2.osm, 'error');
   assert.equal(b2.osmErrors.length, 3);
-  assert.match(b2.osmErrors[0], /overpass-api\.de: 504/);
+  assert.match(b2.osmErrors[0], /overpass\.openstreetmap\.fr: 504/);
   assert.ok(![...down.PONDS_KV.m.keys()].some((k) => k.startsWith('osm:')));
+});
+
+test('treats Overpass error pages and timeouts with status 200 as failures', async () => {
+  const html = '<?xml version="1.0"?><html><body><p>Error: runtime error: open64: 2 No such file or directory</p></body></html>';
+  const timedOut = { elements: [], remark: 'runtime error: Query timed out in "query" at line 3 after 33 seconds.' };
+  const e = env({
+    __fetch: async (url) => {
+      if (url.includes('openstreetmap.fr')) return new Response(html, { status: 200 });
+      if (url.includes('private.coffee')) return new Response(JSON.stringify(timedOut), { status: 200 });
+      if (url.includes('overpass')) return new Response(JSON.stringify(overpass), { status: 200 });
+      return new Response(JSON.stringify(google), { status: 200 });
+    },
+  });
+  const body = await (await worker.fetch(req('lat=51.2&lng=7.1&ratings=0'), e)).json();
+  assert.equal(body.osm, 'ok');
+  assert.ok(body.places.some((p) => p.name === 'Forellenhof Müller'));
+});
+
+test('an empty but valid OSM answer is cached only for a few hours', async () => {
+  const e = env({ __fetch: async (url) => new Response(JSON.stringify(url.includes('overpass') ? { elements: [] } : { places: [] }), { status: 200 }) });
+  const body = await (await worker.fetch(req('lat=51.2&lng=7.1&ratings=0'), e)).json();
+  assert.equal(body.osm, 'ok');
+  const put = e.PONDS_KV.puts.find((x) => x.k.startsWith('osm:'));
+  assert.equal(put.opts.expirationTtl, 6 * 3600);
+});
+
+test('keeps fishing ponds, drops pizzerias, churches and club waters', () => {
+  assert.ok(isPond({ name: 'Forellenhof Kiefer', amenity: 'restaurant' }));
+  assert.ok(isPond({ name: 'Angelpark Schermbeck', leisure: 'fishing' }));
+  assert.ok(isPond({ name: 'Latumer See', leisure: 'fishing' }));
+  assert.ok(isPond({ name: 'Forellenzucht Kopp', landuse: 'aquaculture' }));
+  assert.ok(!isPond({ name: 'Pizzeria Da Angelo', amenity: 'restaurant' }));
+  assert.ok(!isPond({ name: 'Cafeteria im evangelischen Krankenhaus', amenity: 'cafe' }));
+  assert.ok(!isPond({ name: 'Angelsportverein Wetter e.V.', leisure: 'fishing' }));
+  assert.ok(!isPond({ name: 'ASV Gut Fang', leisure: 'fishing' }));
+  assert.ok(!isPond({ name: 'Teichwirtschaft Meier', landuse: 'aquaculture' }));
+  const q = overpassQuery(51.2, 7.1, 25);
+  assert.ok(q.includes('"leisure"="fishing"') && q.includes('"amenity"="restaurant"'));
+  assert.ok(!/\["name"~"[^"]*"\,i\]\["tourism"\]/.test(q), 'keine Namenssuche über alle Objekte');
 });
