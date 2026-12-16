@@ -20,7 +20,7 @@ import '../services/fish_recognition.dart';
 import '../services/location_service.dart';
 import '../services/rule_checker.dart';
 import '../services/statistics.dart';
-import '../services/storage_file_stub.dart' if (dart.io) '../services/storage_file_io.dart' as files;
+import '../services/storage_file_stub.dart' if (dart.library.io) '../services/storage_file_io.dart' as files;
 import '../state/providers.dart';
 import '../widgets/celebration.dart';
 import '../widgets/common.dart';

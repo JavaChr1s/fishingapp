@@ -6,7 +6,7 @@ import '../core/app_info.dart';
 import '../core/format.dart';
 import '../core/theme.dart';
 import '../models/license_document.dart';
-import '../services/storage_file_stub.dart' if (dart.io) '../services/storage_file_io.dart' as files;
+import '../services/storage_file_stub.dart' if (dart.library.io) '../services/storage_file_io.dart' as files;
 import '../state/providers.dart';
 import '../widgets/common.dart';
 import '../widgets/photo_image.dart';

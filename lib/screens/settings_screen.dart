@@ -14,7 +14,7 @@ import '../models/app_data.dart';
 import '../models/federal_state.dart';
 import '../services/export_service.dart';
 import '../services/review_access.dart';
-import '../services/storage_file_stub.dart' if (dart.io) '../services/storage_file_io.dart' as files;
+import '../services/storage_file_stub.dart' if (dart.library.io) '../services/storage_file_io.dart' as files;
 import '../state/providers.dart';
 import '../widgets/common.dart';
 import '../widgets/species_picker.dart';

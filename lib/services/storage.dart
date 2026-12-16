@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/app_data.dart';
-import 'storage_file_stub.dart' if (dart.io) 'storage_file_io.dart' as file_store;
+import 'storage_file_stub.dart' if (dart.library.io) 'storage_file_io.dart' as file_store;
 
 /// Speichert Rohdaten als Text. So lässt sich der Speicher in Tests austauschen.
 abstract class KeyValueStore {
