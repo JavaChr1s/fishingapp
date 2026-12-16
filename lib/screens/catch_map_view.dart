@@ -73,7 +73,7 @@ class _Map extends ConsumerWidget {
           children: [
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'de.kescher.kescher',
+              userAgentPackageName: 'de.kescher',
             ),
             MarkerLayer(
               markers: [

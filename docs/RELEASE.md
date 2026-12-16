@@ -11,7 +11,8 @@
       In-App-Käufe → Apple/Google; keine Analyse).
 - [ ] App-Namen final prüfen (Markenrecherche DPMA/EUIPO für „Kescher“) und ggf. in `AppInfo.name`,
       `ios/Runner/Info.plist` (CFBundleDisplayName) und `AndroidManifest.xml` ändern.
-- [ ] Bundle-ID/Application-ID festlegen (derzeit `de.kescher.kescher`).
+- [ ] Bundle-ID/Application-ID bei Apple und Google registrieren (im Projekt: `de.kescher`).
+- [ ] Codemagic und App Store Connect einrichten: `docs/CODEMAGIC.md`.
 - [ ] App-Icon und Splash erstellen (z. B. mit `flutter_launcher_icons`).
 - [ ] In-App-Produkte in App Store Connect und Google Play anlegen:
       `kescher_pro_monthly`, `kescher_pro_yearly` (7 Tage Probezeit), `kescher_pro_lifetime`.
