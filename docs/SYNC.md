@@ -20,8 +20,9 @@ Fangfuchs betreibt keinen Server mit Nutzerdaten.
   einen Fingerabdruck des zuletzt abgeglichenen Stands. Weicht der Eintrag davon ab, gilt er als geändert.
 - Geteilte Einstellungen: Name, Heimat-Bundesland, Lieblingsarten. Gerätebezogen bleiben Standort,
   Onboarding, Erinnerungen und der Sync-Schalter selbst.
-- Wiederherstellen einer Sicherung und „Alles löschen“ setzen das Ledger zurück bzw. schalten den Sync
-  aus, damit nichts ungewollt auf allen Geräten gelöscht wird.
+- Wiederherstellen einer Sicherung setzt das Ledger zurück, damit nichts ungewollt auf allen Geräten
+  gelöscht wird. „Alles löschen“ schaltet bei aktivem Sync den Abgleich aus und fragt, ob auch die
+  Kopie in iCloud bzw. Google Drive gelöscht werden soll.
 - Ablauf in der Cloud: Stand laden → zusammenführen → lokal übernehmen → hochladen. Hat ein anderes
   Gerät dazwischen gespeichert (iCloud: `serverRecordChanged`, Drive: Versionsnummer), wird neu geladen.
 - Fotos: einzeln als `photo_<dateiname>`; fehlende werden hoch- bzw. heruntergeladen.

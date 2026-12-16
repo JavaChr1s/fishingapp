@@ -658,6 +658,32 @@ void main() {
     expect(find.text('QR-Code anzeigen'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Alles löschen mit Sync fragt nach der Cloud-Kopie', variant: android, (tester) async {
+    final cloud = MemoryCloud()..snapshot = '{}';
+    final data = onboarded(catches: [CatchEntry(id: 'h', speciesId: 'hecht', time: DateTime(2027, 3, 5, 7))]);
+    final container = await pumpApp(
+      tester,
+      data.copyWith(settings: data.settings.copyWith(cloudSync: true)),
+      sync: cloud,
+    );
+    await tester.tap(find.text('Mehr').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Einstellungen'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Einstellungen'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Alle Daten löschen'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Alle Daten löschen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Alles löschen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Auch die Kopie in Test-Cloud löschen?'), findsOneWidget);
+    await tester.tap(find.text('Auch in Test-Cloud löschen'));
+    await tester.pumpAndSettle();
+    expect(cloud.snapshot, isNull);
+    expect(container.read(catchesProvider), isEmpty);
+    expect(container.read(settingsProvider).cloudSync, isFalse);
+  });
 }
 
 class MemoryCloud extends SyncBackend {
