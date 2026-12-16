@@ -26,6 +26,8 @@ import 'package:fangfuchs/services/regulation_repository.dart';
 import 'package:fangfuchs/services/storage.dart';
 import 'package:fangfuchs/services/weather_service.dart';
 import 'package:fangfuchs/state/providers.dart';
+import 'package:fangfuchs/state/sync_controller.dart';
+import 'package:fangfuchs/services/sync/sync_backend.dart';
 import 'package:fangfuchs/widgets/rig_diagram.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -106,7 +108,7 @@ PondService fakePonds() => PondService(
       }),
     );
 
-Future<ProviderContainer> pumpApp(WidgetTester tester, AppData data, {bool pro = false, FishRecognizer? recognizer}) async {
+Future<ProviderContainer> pumpApp(WidgetTester tester, AppData data, {bool pro = false, FishRecognizer? recognizer, SyncBackend? sync}) async {
   tester.view.physicalSize = const Size(1179, 2556);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -123,6 +125,7 @@ Future<ProviderContainer> pumpApp(WidgetTester tester, AppData data, {bool pro =
       weatherServiceProvider.overrideWithValue(fakeWeather()),
       pondServiceProvider.overrideWithValue(fakePonds()),
       clockProvider.overrideWithValue(() => now),
+      syncBackendProvider.overrideWithValue(sync),
       regulationRepositoryProvider.overrideWithValue(RegulationRepository(bundle: DiskBundle())),
       fishRecognizerProvider.overrideWithValue(recognizer ?? FakeRecognizer(FishRecognitionStatus.unsupported)),
     ],
@@ -627,4 +630,56 @@ void main() {
     expect(find.text('Schneidertage'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Sync einschalten gleicht mit der Cloud ab', variant: android, (tester) async {
+    final cloud = MemoryCloud();
+    final container = await pumpApp(
+      tester,
+      onboarded(catches: [CatchEntry(id: 'h', speciesId: 'hecht', time: DateTime(2027, 3, 5, 7), lengthCm: 70)]),
+      sync: cloud,
+    );
+    await tester.tap(find.text('Mehr').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Einstellungen'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Einstellungen'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Sync & andere Geräte'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Sync & andere Geräte'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mit Test-Cloud abgleichen'), findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(find.byType(Switch).first);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+    expect(container.read(settingsProvider).cloudSync, isTrue);
+    expect(cloud.snapshot, contains('catch:h'));
+    expect(find.textContaining('Zuletzt abgeglichen'), findsOneWidget);
+    expect(find.text('QR-Code anzeigen'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class MemoryCloud extends SyncBackend {
+  String? snapshot;
+  @override
+  String get label => 'Test-Cloud';
+  @override
+  Future<SyncAvailability> availability() async => SyncAvailability.available;
+  @override
+  Future<String?> fetchSnapshot() async => snapshot;
+  @override
+  Future<bool> saveSnapshot(String payload) async {
+    snapshot = payload;
+    return true;
+  }
+
+  @override
+  Future<Set<String>> existingPhotos(Set<String> names) async => {};
+  @override
+  Future<void> uploadPhoto(String name, String path) async {}
+  @override
+  Future<bool> downloadPhoto(String name, String path) async => false;
+  @override
+  Future<void> deleteAll() async => snapshot = null;
 }

@@ -11,9 +11,11 @@
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Fangfuchs fragt deinen Standort nur ab, während du die App benutzt: für das Bundesland mit den passenden Schonzeiten, für Wetter und Mondzeiten und um den Fangort auf deinem Gerät zu speichern. Im Hintergrund wird kein Standort abgefragt.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Fotografiere deinen Fang oder deinen Fischereischein. Die Fotos bleiben auf deinem Gerät.</string>
+	<string>Fotografiere deinen Fang oder deinen Fischereischein oder scanne den QR-Code zum Übertragen auf ein anderes Gerät. Die Fotos bleiben auf deinem Gerät, außer du schaltest den Abgleich mit deiner eigenen iCloud ein.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Wähle Fangfotos aus deiner Mediathek. Die Fotos bleiben auf deinem Gerät.</string>
+	<string>Wähle Fangfotos aus deiner Mediathek. Die Fotos bleiben auf deinem Gerät, außer du schaltest den Abgleich mit deiner eigenen iCloud ein.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Fangfuchs überträgt dein Fangbuch auf Wunsch direkt an ein anderes Gerät im selben WLAN. Dafür wird nur dieses Gerät angesprochen, sonst nichts in deinem Netz.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleLocalizations</key>
