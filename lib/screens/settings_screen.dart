@@ -371,8 +371,31 @@ class SettingsScreen extends ConsumerWidget {
     );
     if (ok == true) {
       // Sonst würde der Abgleich die Löschung auf alle Geräte übertragen oder die Daten zurückholen.
-      if (ref.read(settingsProvider).cloudSync) {
-        await ref.read(syncControllerProvider.notifier).disable(deleteCloudCopy: false);
+      // Darum wird er ausgeschaltet; die Kopie in der Cloud löscht die App nur auf Wunsch mit.
+      final backend = ref.read(syncBackendProvider);
+      if (ref.read(settingsProvider).cloudSync && backend != null) {
+        if (!context.mounted) return;
+        final label = backend.label;
+        final cloud = await showDialog<String>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text('Auch die Kopie in $label löschen?'),
+            content: Text('Der Abgleich wird ausgeschaltet. Soll auch die Kopie deines Fangbuchs in $label gelöscht werden? '
+                'Deine anderen Geräte behalten ihre eigenen Daten.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),
+              TextButton(onPressed: () => Navigator.pop(ctx, 'keep'), child: const Text('Nur auf diesem Gerät')),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+                onPressed: () => Navigator.pop(ctx, 'delete'),
+                child: Text('Auch in $label löschen'),
+              ),
+            ],
+          ),
+        );
+        if (cloud == null) return;
+        final error = await ref.read(syncControllerProvider.notifier).disable(deleteCloudCopy: cloud == 'delete');
+        if (error != null && context.mounted) showSnack(context, 'Kopie in $label nicht gelöscht: $error');
       }
       await ref.read(appDataProvider.notifier).replaceAll(const AppData());
       if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
