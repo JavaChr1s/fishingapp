@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'photo_image_stub.dart' if (dart.io) 'photo_image_io.dart' as impl;
+import 'photo_image_stub.dart' if (dart.library.io) 'photo_image_io.dart' as impl;
 
 /// Zeigt ein lokal gespeichertes Foto (iOS/Android: Datei, Web-Vorschau: Blob-URL).
 class PhotoImage extends StatelessWidget {

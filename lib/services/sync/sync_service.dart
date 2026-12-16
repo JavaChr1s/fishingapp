@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import '../../models/app_data.dart';
 import '../storage.dart';
-import '../storage_file_stub.dart' if (dart.io) '../storage_file_io.dart' as files;
+import '../storage_file_stub.dart' if (dart.library.io) '../storage_file_io.dart' as files;
 import 'sync_backend.dart';
 import 'sync_engine.dart';
 
