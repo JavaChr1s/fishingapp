@@ -17,6 +17,7 @@ import 'package:fangfuchs/models/spot.dart';
 import 'package:fangfuchs/screens/catch_edit_screen.dart';
 import 'package:fangfuchs/screens/catches_screen.dart';
 import 'package:fangfuchs/screens/success_profile_screen.dart';
+import 'package:fangfuchs/services/fish_recognition.dart';
 import 'package:fangfuchs/services/location_service.dart';
 import 'package:fangfuchs/services/notification_service.dart';
 import 'package:fangfuchs/services/pond_service.dart';
@@ -105,7 +106,7 @@ PondService fakePonds() => PondService(
       }),
     );
 
-Future<ProviderContainer> pumpApp(WidgetTester tester, AppData data, {bool pro = false}) async {
+Future<ProviderContainer> pumpApp(WidgetTester tester, AppData data, {bool pro = false, FishRecognizer? recognizer}) async {
   tester.view.physicalSize = const Size(1179, 2556);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -123,12 +124,23 @@ Future<ProviderContainer> pumpApp(WidgetTester tester, AppData data, {bool pro =
       pondServiceProvider.overrideWithValue(fakePonds()),
       clockProvider.overrideWithValue(() => now),
       regulationRepositoryProvider.overrideWithValue(RegulationRepository(bundle: DiskBundle())),
+      fishRecognizerProvider.overrideWithValue(recognizer ?? FakeRecognizer(FishRecognitionStatus.unsupported)),
     ],
   );
   addTearDown(container.dispose);
   await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const FangfuchsApp()));
   await tester.pumpAndSettle();
   return container;
+}
+
+class FakeRecognizer implements FishRecognizer {
+  FakeRecognizer(this._status);
+  final FishRecognitionStatus _status;
+  @override
+  Future<FishRecognitionStatus> status() async => _status;
+  @override
+  Future<FishRecognitionResult> identify(String imagePath) async =>
+      const FishRecognitionResult(containsFish: false, suggestions: []);
 }
 
 AppData onboarded({List<CatchEntry> catches = const [], List<Spot> spots = const [], List<FishingSession> sessions = const []}) => AppData(
@@ -263,6 +275,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Fischerkennung: im Artenwähler, gratis mit Schloss und Pro-Hinweis', variant: android, (tester) async {
+    await pumpApp(tester, onboarded(), recognizer: FakeRecognizer(FishRecognitionStatus.available));
+    await tester.tap(find.byTooltip('Fang eintragen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Art per Foto erkennen'), findsOneWidget);
+    await tester.tap(find.text('Art per Foto erkennen'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Fischart per Foto erkennen'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Fischerkennung: ohne Apple Intelligence nicht sichtbar', variant: android, (tester) async {
+    await pumpApp(tester, onboarded(), pro: true);
+    await tester.tap(find.byTooltip('Fang eintragen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Art per Foto erkennen'), findsNothing);
+    expect(find.byTooltip('Art per Foto erkennen'), findsNothing);
+  });
+
   testWidgets('Fänge gratis: beim 21. Fang kommt der Pro-Hinweis', variant: android, (tester) async {
     final c = await pumpApp(tester, onboarded(catches: manyCatches(20)));
     await tester.tap(find.byTooltip('Fang eintragen'));
@@ -388,6 +419,11 @@ void main() {
     await tester.tap(find.text('Beißprognose'));
     await tester.pumpAndSettle();
     expect(find.text('Sonne & Mond'), findsOneWidget);
+    // Prognose je Fischart: Chip der Lieblingsart zeigt ihren Tageswert.
+    await tester.tap(find.textContaining('Hecht '));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Hecht · '), findsOneWidget);
+    expect(find.textContaining('Für Hecht zählen zusätzlich'), findsOneWidget);
     Navigator.of(tester.element(find.text('Sonne & Mond'))).pop();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dokumente'));

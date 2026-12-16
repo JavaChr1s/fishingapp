@@ -38,7 +38,7 @@ Nach jeder Änderung `flutter test test/regulations_data_test.dart` ausführen.
 ```bash
 flutter pub get
 flutter analyze
-flutter test                 # 183 Tests: Regeldaten, Regelprüfung, Astronomie, Wetter, Export, UI
+flutter test                 # 195 Tests: Regeldaten, Regelprüfung, Astronomie, Wetter, Export, UI
 flutter run                  # iOS-Simulator oder Gerät
 flutter build web            # Vorschau im Browser (Pro wird dort simuliert)
 ```

@@ -4,19 +4,31 @@ import '../data/species_catalog.dart';
 import '../models/species.dart';
 import 'fish_icon.dart';
 
+/// Rückgabewert von [pickSpecies], wenn der Nutzer „Per Foto erkennen“ wählt.
+const String pickSpeciesByPhoto = '__photo__';
+
 /// Bottom Sheet zur Auswahl einer Fischart mit Suche und Schnellauswahl.
-Future<String?> pickSpecies(BuildContext context, {List<String> recent = const []}) {
+/// Mit [offerPhoto] steht oben „Art per Foto erkennen“; [photoLocked] zeigt
+/// dabei ein Schloss (Pro-Funktion).
+Future<String?> pickSpecies(
+  BuildContext context, {
+  List<String> recent = const [],
+  bool offerPhoto = false,
+  bool photoLocked = false,
+}) {
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => _SpeciesPicker(recent: recent),
+    builder: (_) => _SpeciesPicker(recent: recent, offerPhoto: offerPhoto, photoLocked: photoLocked),
   );
 }
 
 class _SpeciesPicker extends StatefulWidget {
-  const _SpeciesPicker({required this.recent});
+  const _SpeciesPicker({required this.recent, this.offerPhoto = false, this.photoLocked = false});
   final List<String> recent;
+  final bool offerPhoto;
+  final bool photoLocked;
 
   @override
   State<_SpeciesPicker> createState() => _SpeciesPickerState();
@@ -53,6 +65,19 @@ class _SpeciesPickerState extends State<_SpeciesPicker> {
               controller: scroll,
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               children: [
+                if (_query.isEmpty && widget.offerPhoto) ...[
+                  Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      leading: Icon(Icons.center_focus_strong_rounded, color: theme.colorScheme.primary),
+                      title: const Text('Art per Foto erkennen'),
+                      subtitle: const Text('Apple Intelligence, direkt auf dem iPhone'),
+                      trailing: Icon(widget.photoLocked ? Icons.lock_rounded : Icons.chevron_right_rounded),
+                      onTap: () => Navigator.pop(context, pickSpeciesByPhoto),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 if (_query.isEmpty) ...[
                   Text('Schnellauswahl', style: theme.textTheme.titleSmall),
                   const SizedBox(height: 8),

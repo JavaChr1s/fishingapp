@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/app_info.dart';
+import '../data/bite_profiles.dart';
+import '../data/species_catalog.dart';
 import '../models/app_data.dart';
 import '../models/catch_entry.dart';
 import '../models/federal_state.dart';
@@ -13,6 +15,7 @@ import '../models/regulation.dart';
 import '../models/spot.dart';
 import '../models/weather.dart';
 import '../services/bite_forecast.dart';
+import '../services/fish_recognition.dart';
 import '../services/location_service.dart';
 import '../services/notification_service.dart';
 import '../services/pond_service.dart';
@@ -245,6 +248,28 @@ final biteForecastProvider = Provider.family<BiteForecast, DateTime>((ref, day) 
   final weather = ref.watch(weatherForecastProvider).value;
   return const BiteForecaster().forecast(day, p.latitude, p.longitude, weather: weather);
 });
+
+/// Beißprognose für eine Art (Pro). Bezieht eigene Fangzeiten dieser Art ein.
+/// Ohne Profil für die Art fällt sie auf die allgemeine Prognose zurück.
+final speciesBiteForecastProvider = Provider.family<BiteForecast, (DateTime, String)>((ref, key) {
+  final (day, speciesId) = key;
+  final profile = biteProfileFor(speciesId);
+  if (profile == null) return ref.watch(biteForecastProvider(day));
+  final p = ref.watch(effectivePointProvider);
+  final weather = ref.watch(weatherForecastProvider).value;
+  final peaks = personalPeakHours(
+      ref.watch(catchesProvider).where((c) => c.speciesId == speciesId).map((c) => c.time));
+  return const BiteForecaster().forecast(day, p.latitude, p.longitude,
+      weather: weather, species: findSpecies(speciesId), profile: profile, personalPeakHours: peaks);
+});
+
+// ------------------------------------------------------------------ Fischerkennung
+
+final fishRecognizerProvider = Provider<FishRecognizer>((ref) => AppleFishRecognizer());
+
+/// Ob die Fischerkennung auf diesem Gerät läuft (iOS 27 + Apple Intelligence).
+final fishRecognitionStatusProvider =
+    FutureProvider<FishRecognitionStatus>((ref) => ref.watch(fishRecognizerProvider).status());
 
 // ------------------------------------------------------------------ Erinnerungen
 

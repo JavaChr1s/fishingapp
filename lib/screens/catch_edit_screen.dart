@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +16,7 @@ import '../models/regulation.dart';
 import '../models/spot.dart';
 import '../models/weather.dart';
 import '../services/astro.dart';
+import '../services/fish_recognition.dart';
 import '../services/location_service.dart';
 import '../services/rule_checker.dart';
 import '../services/statistics.dart';
@@ -100,6 +103,10 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
     });
   }
 
+  FishRecognitionResult? _recognition;
+  bool _recognizing = false;
+  String? _recognitionError;
+
   @override
   void initState() {
     super.initState();
@@ -176,13 +183,88 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
 
   Future<void> _chooseSpecies() async {
     final recent = ref.read(catchesProvider).map((c) => c.speciesId).toList();
-    final id = await pickSpecies(context, recent: recent);
-    if (id != null && mounted) {
+    final status = await _recognitionStatus();
+    if (!mounted) return;
+    final id = await pickSpecies(
+      context,
+      recent: recent,
+      offerPhoto: status.worthShowing,
+      photoLocked: !ref.read(isProProvider),
+    );
+    if (id == pickSpeciesByPhoto) {
+      if (mounted) await _recognizeSpecies();
+    } else if (id != null && mounted) {
+      setState(() => _selectSpecies(id));
+    }
+  }
+
+  void _selectSpecies(String id) {
+    _speciesId = id;
+    final max = findSpecies(id)?.maxCm ?? 100;
+    if (_length != null && _length! > max) _length = max.toDouble();
+  }
+
+  Future<FishRecognitionStatus> _recognitionStatus() async {
+    try {
+      return await ref.read(fishRecognitionStatusProvider.future);
+    } catch (_) {
+      return FishRecognitionStatus.unsupported;
+    }
+  }
+
+  /// Fischart per Foto vorschlagen (Pro). Ohne [photoRef] wird erst ein Foto
+  /// aufgenommen oder gewählt; es landet auch bei den Fotos des Fangs.
+  Future<void> _recognizeSpecies({String? photoRef}) async {
+    if (!ref.read(isProProvider)) {
+      await PaywallScreen.open(context, highlight: ProFeature.fishId);
+      if (!mounted || !ref.read(isProProvider)) return;
+    }
+    final status = await _recognitionStatus();
+    if (!mounted) return;
+    if (status != FishRecognitionStatus.available) {
+      showSnack(context, status.hint ?? 'Fischerkennung braucht iOS 27 und ein iPhone mit Apple Intelligence.');
+      return;
+    }
+    var photo = photoRef;
+    if (photo == null) {
+      final source = await showModalBottomSheet<ImageSource>(
+        context: context,
+        builder: (context) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_rounded),
+              title: const Text('Foto aufnehmen'),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded),
+              title: const Text('Aus der Galerie'),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+          ]),
+        ),
+      );
+      if (source == null || !mounted) return;
+      photo = await _addPhoto(source, recognize: false);
+      if (photo == null || !mounted) return;
+    }
+    setState(() {
+      _recognizing = true;
+      _recognitionError = null;
+    });
+    try {
+      final path = await files.photoFilePath(photo);
+      final result = await ref.read(fishRecognizerProvider).identify(path);
+      if (!mounted) return;
       setState(() {
-        _speciesId = id;
-        final max = findSpecies(id)?.maxCm ?? 100;
-        if (_length != null && _length! > max) _length = max.toDouble();
+        _recognition = result;
+        final top = result.suggestions.firstOrNull;
+        if (_speciesId == null && top != null && top.confidence >= 70) _selectSpecies(top.species.id);
       });
+    } on FishRecognitionException catch (e) {
+      if (mounted) setState(() => _recognitionError = e.message);
+    } finally {
+      if (mounted) setState(() => _recognizing = false);
     }
   }
 
@@ -222,14 +304,26 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
     );
   }
 
-  Future<void> _addPhoto(ImageSource source) async {
+  /// Fügt ein Foto hinzu und gibt seinen Verweis zurück. Mit [recognize]
+  /// schlägt Pro bei noch fehlender Art automatisch eine vor.
+  Future<String?> _addPhoto(ImageSource source, {bool recognize = true}) async {
     try {
       final x = await ImagePicker().pickImage(source: source, maxWidth: 2400, imageQuality: 85);
-      if (x == null) return;
+      if (x == null) return null;
       final path = kIsWeb ? x.path : await files.persistPhoto(x.path);
-      if (mounted) setState(() => _photos = [..._photos, path]);
+      if (!mounted) return path;
+      setState(() => _photos = [..._photos, path]);
+      if (recognize &&
+          _speciesId == null &&
+          _recognition == null &&
+          ref.read(isProProvider) &&
+          ref.read(fishRecognitionStatusProvider).value == FishRecognitionStatus.available) {
+        unawaited(_recognizeSpecies(photoRef: path));
+      }
+      return path;
     } catch (e) {
       if (mounted) showSnack(context, 'Foto konnte nicht geladen werden: $e');
+      return null;
     }
   }
 
@@ -413,6 +507,7 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
     final species = _speciesId == null ? null : findSpecies(_speciesId!);
     final spots = ref.watch(spotsProvider);
     final isPro = ref.watch(isProProvider);
+    final recognitionStatus = ref.watch(fishRecognitionStatusProvider).value ?? FishRecognitionStatus.unsupported;
     final recentBaits = ref
         .watch(catchesProvider)
         .map((c) => c.bait)
@@ -474,10 +569,30 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
                     ],
                   ),
                 ),
+                if (recognitionStatus.worthShowing)
+                  IconButton(
+                    tooltip: 'Art per Foto erkennen',
+                    onPressed: _recognizing ? null : () => _recognizeSpecies(),
+                    icon: Icon(isPro ? Icons.center_focus_strong_rounded : Icons.lock_rounded),
+                  ),
                 const Icon(Icons.expand_more_rounded),
               ],
             ),
           ),
+          if (_recognizing || _recognition != null || _recognitionError != null) ...[
+            const SizedBox(height: 8),
+            _RecognitionCard(
+              busy: _recognizing,
+              result: _recognition,
+              error: _recognitionError,
+              selectedId: _speciesId,
+              onSelect: (id) => setState(() => _selectSpecies(id)),
+              onClose: () => setState(() {
+                _recognition = null;
+                _recognitionError = null;
+              }),
+            ),
+          ],
           const SizedBox(height: 12),
           // ---------------------------------------------------------- Länge & Gewicht
           SectionCard(
@@ -728,6 +843,93 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(hintText: 'Tiefe, Stelle, Montage, Wassertrübung …'),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ergebnis der Fischerkennung: Vorschläge zum Antippen mit Begründung.
+class _RecognitionCard extends StatelessWidget {
+  const _RecognitionCard({
+    required this.busy,
+    required this.result,
+    required this.error,
+    required this.selectedId,
+    required this.onSelect,
+    required this.onClose,
+  });
+
+  final bool busy;
+  final FishRecognitionResult? result;
+  final String? error;
+  final String? selectedId;
+  final ValueChanged<String> onSelect;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final r = result;
+    final Widget body;
+    if (busy) {
+      body = const Row(children: [
+        SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        SizedBox(width: 12),
+        Expanded(child: Text('Erkenne die Fischart …')),
+      ]);
+    } else if (error != null) {
+      body = Text(error!);
+    } else if (r == null || !r.containsFish || r.isEmpty) {
+      body = const Text('Auf dem Foto habe ich keinen Fisch sicher erkannt. Wähle die Art bitte von Hand.');
+    } else {
+      final best = r.suggestions.firstWhere((s) => s.species.id == selectedId, orElse: () => r.suggestions.first);
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final s in r.suggestions)
+                ChoiceChip(
+                  avatar: FishIcon(speciesId: s.species.id, size: 18),
+                  label: Text('${s.species.name} · ${s.confidence} %'),
+                  selected: s.species.id == selectedId,
+                  onSelected: (_) => onSelect(s.species.id),
+                ),
+            ],
+          ),
+          if (best.reason.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(best.reason, style: theme.textTheme.bodySmall),
+          ],
+        ],
+      );
+    }
+    return SectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(Icons.center_focus_strong_rounded, size: 18, color: theme.colorScheme.primary),
+            const SizedBox(width: 8),
+            Expanded(child: Text('Fischerkennung', style: theme.textTheme.titleSmall)),
+            if (!busy)
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: 'Schließen',
+                onPressed: onClose,
+                icon: const Icon(Icons.close_rounded, size: 18),
+              ),
+          ]),
+          const SizedBox(height: 6),
+          body,
+          if (!busy && error == null && r != null && !r.isEmpty) ...[
+            const SizedBox(height: 6),
+            Text('Vorschlag von Apple Intelligence – prüf ihn bitte, vor allem bei geschützten Arten.',
+                style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ],
         ],
       ),
     );
