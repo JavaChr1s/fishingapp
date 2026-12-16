@@ -12,9 +12,11 @@ import 'package:fangfuchs/app.dart';
 import 'package:fangfuchs/core/app_info.dart';
 import 'package:fangfuchs/models/app_data.dart';
 import 'package:fangfuchs/models/catch_entry.dart';
+import 'package:fangfuchs/models/fishing_session.dart';
 import 'package:fangfuchs/models/spot.dart';
 import 'package:fangfuchs/screens/catch_edit_screen.dart';
 import 'package:fangfuchs/screens/catches_screen.dart';
+import 'package:fangfuchs/screens/success_profile_screen.dart';
 import 'package:fangfuchs/services/location_service.dart';
 import 'package:fangfuchs/services/notification_service.dart';
 import 'package:fangfuchs/services/pond_service.dart';
@@ -129,10 +131,11 @@ Future<ProviderContainer> pumpApp(WidgetTester tester, AppData data, {bool pro =
   return container;
 }
 
-AppData onboarded({List<CatchEntry> catches = const [], List<Spot> spots = const []}) => AppData(
+AppData onboarded({List<CatchEntry> catches = const [], List<Spot> spots = const [], List<FishingSession> sessions = const []}) => AppData(
       settings: const AppSettings(homeStateCode: 'NW', onboardingDone: true, disclaimerAccepted: true, anglerName: 'Chris'),
       catches: catches,
       spots: spots,
+      sessions: sessions,
     );
 
 List<CatchEntry> manyCatches(int n) => [
@@ -511,5 +514,81 @@ void main() {
     await tester.dragUntilVisible(find.text('Die wichtigsten Montagen'), find.byType(CustomScrollView), const Offset(0, -300));
     expect(find.text('Deine Hecht-Fänge'), findsNothing);
     expect(find.textContaining('Noch keine Fänge'), findsNothing);
+  });
+
+  testWidgets('Angeltag starten und als Schneidertag beenden', variant: android, (tester) async {
+    final container = await pumpApp(tester, onboarded());
+    await tester.tap(find.text('Angeltag starten'));
+    await tester.pumpAndSettle();
+    expect(find.text('Am Wasser seit 0 Min.'), findsOneWidget);
+    expect(container.read(runningSessionProvider), isNotNull);
+    await tester.tap(find.text('Beenden'));
+    await tester.pumpAndSettle();
+    expect(find.text('Schneidertag'), findsOneWidget);
+    await tester.tap(find.text('Fertig'));
+    await tester.pumpAndSettle();
+    expect(container.read(runningSessionProvider), isNull);
+    expect(container.read(sessionsProvider).single.end, now);
+    expect(find.text('Angeltag starten'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Fang kopieren übernimmt Art, Köder und Anzahl', variant: android, (tester) async {
+    final container = await pumpApp(
+      tester,
+      onboarded(catches: [
+        CatchEntry(id: 'b', speciesId: 'barsch', time: DateTime(2027, 3, 9, 7), lengthCm: 25, bait: 'Spinner', count: 4, stateCode: 'NW'),
+      ]),
+    );
+    await tester.tap(find.text('Fangbuch').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(CatchCard));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('× 4'), findsWidgets);
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Als neuen Fang kopieren'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CatchEditScreen), findsOneWidget);
+    expect(find.text('4 gleiche Fische'), findsOneWidget);
+    await tester.tap(find.byTooltip('Mehr'));
+    await tester.pump();
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    final catches = container.read(catchesProvider);
+    expect(catches, hasLength(2));
+    final copy = catches.firstWhere((c) => c.id != 'b');
+    expect(copy.speciesId, 'barsch');
+    expect(copy.bait, 'Spinner');
+    expect(copy.count, 5);
+    expect(copy.time, now);
+  });
+
+  testWidgets('Erfolgsprofil mit Pro zeigt Muster', variant: android, (tester) async {
+    FishingSession day(String id, int d, int h) =>
+        FishingSession(id: id, start: DateTime(2027, 2, d, h), end: DateTime(2027, 2, d, h + 3), spotId: 's');
+    await pumpApp(
+      tester,
+      onboarded(
+        spots: const [Spot(id: 's', name: 'Baggersee')],
+        sessions: [day('a', 1, 5), day('b', 2, 5), day('c', 3, 17)],
+        catches: [
+          CatchEntry(id: '1', speciesId: 'barsch', time: DateTime(2027, 2, 1, 6), spotId: 's', count: 3, bait: 'Spinner'),
+          CatchEntry(id: '2', speciesId: 'barsch', time: DateTime(2027, 2, 2, 6), spotId: 's', count: 2, bait: 'Spinner'),
+        ],
+      ),
+      pro: true,
+    );
+    await tester.tap(find.text('Fangbuch').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Statistik'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Erfolgsprofil'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Erfolgsprofil'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SuccessProfileScreen), findsOneWidget);
+    expect(find.textContaining('Morgens (4–8 Uhr) fängst du'), findsOneWidget);
+    expect(find.text('Schneidertage'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

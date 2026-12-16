@@ -54,12 +54,19 @@ class CatchDetailScreen extends ConsumerWidget {
               ),
               PopupMenuButton<String>(
                 onSelected: (v) async {
+                  if (v == 'copy') {
+                    await CatchEditScreen.open(context, template: c);
+                    return;
+                  }
                   if (v == 'delete' && await _confirmDelete(context)) {
                     await ref.read(appDataProvider.notifier).deleteCatch(c.id);
                     if (context.mounted) Navigator.of(context).pop();
                   }
                 },
-                itemBuilder: (_) => const [PopupMenuItem(value: 'delete', child: Text('Löschen'))],
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'copy', child: Text('Als neuen Fang kopieren')),
+                  PopupMenuItem(value: 'delete', child: Text('Löschen')),
+                ],
               ),
             ],
             flexibleSpace: FlexibleSpaceBar(
@@ -88,7 +95,8 @@ class CatchDetailScreen extends ConsumerWidget {
                         children: [
                           InkWell(
                             onTap: () => SpeciesDetailScreen.open(context, c.speciesId),
-                            child: Text(species?.name ?? c.speciesId, style: theme.textTheme.headlineMedium),
+                            child: Text('${species?.name ?? c.speciesId}${c.count > 1 ? ' × ${c.count}' : ''}',
+                                style: theme.textTheme.headlineMedium),
                           ),
                           Text(Fmt.dateTime(c.time), style: theme.textTheme.bodyMedium),
                         ],
@@ -199,6 +207,7 @@ class CatchDetailScreen extends ConsumerWidget {
     final name = findSpecies(c.speciesId)?.name ?? c.speciesId;
     // Bewusst ohne Koordinaten: Hotspots bleiben privat.
     final text = StringBuffer('🎣 $name')
+      ..write(c.count > 1 ? ' × ${c.count}' : '')
       ..write(c.lengthCm != null ? ' – ${Fmt.cm(c.lengthCm)}' : '')
       ..write(c.weightG != null ? ', ${Fmt.weight(c.weightG)}' : '')
       ..write(c.released ? ' (released 💚)' : '')

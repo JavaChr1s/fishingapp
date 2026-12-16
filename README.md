@@ -15,9 +15,12 @@ Die App heißt „Fangfuchs“ (bis 16.12.2026 Arbeitstitel „Kescher“, der i
 | Beißprognose (Solunar, Dämmerung, Mond, Luftdruck – jeder Faktor erklärt) | heute | 7 Tage + Luftdruckkurve |
 | Schonzeit-Erinnerungen für Lieblingsarten | ✓ | ✓ |
 | Rekorde, Monatsstatistik, Erfolge, Fischlexikon (80 Arten) | ✓ | ✓ |
+| Angeltage: Zeit am Wasser, Fische pro Stunde, Schneidertage | ✓ | ✓ |
+| Schnellerfassung: „Wie letzter Fang“, Fang kopieren, mehrere Fische je Eintrag | ✓ | ✓ |
 | Datensicherung als ZIP, mit Fotos (für Gerätewechsel) | ✓ | ✓ |
 | Eigene Gewässerregeln (Vereinsmaß, Entnahmelimit) | – | ✓ |
 | Fangmuster: Uhrzeit, Mond, Luftdruck, Köder, Gewässer | – | ✓ |
+| Erfolgsprofil je Gewässer: Fangrate nach Tageszeit, Luftdruck, Mond, Jahreszeit | – | ✓ |
 | Dokumente (Fischereischein, Angelkarten) mit Ablauf-Erinnerung | – | ✓ |
 | Fangmeldung als PDF, Export CSV (Excel) | – | ✓ |
 | Private Fangkarte | – | ✓ |
@@ -35,7 +38,7 @@ Nach jeder Änderung `flutter test test/regulations_data_test.dart` ausführen.
 ```bash
 flutter pub get
 flutter analyze
-flutter test                 # 136 Tests: Regeldaten, Regelprüfung, Astronomie, Wetter, Export, UI
+flutter test                 # 183 Tests: Regeldaten, Regelprüfung, Astronomie, Wetter, Export, UI
 flutter run                  # iOS-Simulator oder Gerät
 flutter build web            # Vorschau im Browser (Pro wird dort simuliert)
 ```

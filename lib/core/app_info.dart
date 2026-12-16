@@ -50,6 +50,7 @@ enum ProFeature {
   allStates('Alle 16 Bundesländer & automatische Erkennung per GPS'),
   waterRules('Eigene Gewässerregeln (Verein, Gastkarte)'),
   insights('Auswertungen: Uhrzeit, Mond, Luftdruck, Köder'),
+  successProfile('Erfolgsprofil: wann du an deinem Gewässer am besten fängst'),
   forecast('7-Tage-Beißprognose mit Luftdruckkurve'),
   documents('Fischereischein & Angelkarten mit Ablauf-Erinnerung'),
   export('Fangmeldung als PDF & Export für Excel (CSV)'),

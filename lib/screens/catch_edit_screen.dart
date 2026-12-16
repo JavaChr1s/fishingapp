@@ -28,13 +28,17 @@ import 'paywall_screen.dart';
 import 'spot_edit_screen.dart';
 
 class CatchEditScreen extends ConsumerStatefulWidget {
-  const CatchEditScreen({super.key, this.existing, this.presetSpecies});
+  const CatchEditScreen({super.key, this.existing, this.presetSpecies, this.template});
   final CatchEntry? existing;
   final String? presetSpecies;
 
+  /// Vorlage für einen neuen Fang („Als neuen Fang kopieren“): Art, Köder,
+  /// Methode, Gewässer, Länge und Anzahl werden übernommen, Zeit und Ort neu erfasst.
+  final CatchEntry? template;
+
   /// Neue Fänge sind in der Gratis-Version auf [AppInfo.freeCatchLimit]
   /// begrenzt: ist das Limit erreicht, öffnet sich stattdessen die Pro-Seite.
-  static Future<void> open(BuildContext context, {CatchEntry? existing, String? presetSpecies}) async {
+  static Future<void> open(BuildContext context, {CatchEntry? existing, String? presetSpecies, CatchEntry? template}) async {
     if (existing == null) {
       final container = ProviderScope.containerOf(context, listen: false);
       bool allowed() => AppInfo.canAddCatch(
@@ -49,7 +53,7 @@ class CatchEditScreen extends ConsumerStatefulWidget {
     }
     await Navigator.of(context).push(MaterialPageRoute(
       fullscreenDialog: existing == null,
-      builder: (_) => CatchEditScreen(existing: existing, presetSpecies: presetSpecies),
+      builder: (_) => CatchEditScreen(existing: existing, presetSpecies: presetSpecies, template: template),
     ));
   }
 
@@ -58,15 +62,17 @@ class CatchEditScreen extends ConsumerStatefulWidget {
 }
 
 class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
-  late String? _speciesId = widget.existing?.speciesId ?? widget.presetSpecies;
+  late final CatchEntry? _base = widget.existing ?? widget.template;
+  late String? _speciesId = _base?.speciesId ?? widget.presetSpecies;
   late DateTime _time = widget.existing?.time ?? ref.read(clockProvider)();
-  late double? _length = widget.existing?.lengthCm;
+  late double? _length = _base?.lengthCm;
   late double? _manualWeight = widget.existing?.weightEstimated == false ? widget.existing?.weightG : null;
-  late bool _released = widget.existing?.released ?? false;
-  late String? _spotId = widget.existing?.spotId;
-  late WaterType _water = widget.existing?.water ?? WaterType.inland;
-  late final _bait = TextEditingController(text: widget.existing?.bait ?? '');
-  late String? _method = widget.existing?.method;
+  late bool _released = _base?.released ?? false;
+  late String? _spotId = _base?.spotId;
+  late WaterType _water = _base?.water ?? WaterType.inland;
+  late final _bait = TextEditingController(text: _base?.bait ?? '');
+  late String? _method = _base?.method;
+  late int _count = _base?.count ?? 1;
   late final _notes = TextEditingController(text: widget.existing?.notes ?? '');
   late List<String> _photos = [...?widget.existing?.photos];
   late double? _lat = widget.existing?.latitude;
@@ -78,6 +84,21 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
   bool _saving = false;
 
   bool get _isNew => widget.existing == null;
+  bool _templateApplied = false;
+
+  void _applyTemplate(CatchEntry t) {
+    setState(() {
+      _templateApplied = true;
+      _speciesId = t.speciesId;
+      _length = t.lengthCm;
+      _released = t.released;
+      _spotId = t.spotId ?? _spotId;
+      _water = t.water;
+      _bait.text = t.bait ?? '';
+      _method = t.method;
+      _count = t.count;
+    });
+  }
 
   @override
   void initState() {
@@ -115,7 +136,8 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
         _lon = loc.point.longitude;
       }
       _stateCode = (isPro ? loc?.state?.code : null) ?? ref.read(homeStateProvider)?.code;
-      // Nächstgelegenes Gewässer vorschlagen (bis 1,5 km)
+      // Gewässer des laufenden Angeltags übernehmen, sonst das nächstgelegene (bis 1,5 km) vorschlagen.
+      _spotId ??= ref.read(runningSessionProvider)?.spotId;
       if (loc != null && _spotId == null) {
         _spotId = _nearestSpot(loc.point.latitude, loc.point.longitude)?.id;
       }
@@ -176,7 +198,7 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
   RuleCheckResult? _check(StateRegulation? reg) {
     if (_speciesId == null) return null;
     final catches = ref.read(catchesProvider);
-    final kept = catches
+    final keptBefore = catches
         .where((c) =>
             c.id != widget.existing?.id &&
             c.speciesId == _speciesId &&
@@ -184,7 +206,9 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
             c.time.year == _time.year &&
             c.time.month == _time.month &&
             c.time.day == _time.day)
-        .length;
+        .fold(0, (sum, c) => sum + c.count);
+    // Bei mehreren Fischen in einem Eintrag zählen alle außer dem letzten schon zum Tageslimit.
+    final kept = keptBefore + (_released ? 0 : _count - 1);
     final isPro = ref.read(isProProvider);
     return const RuleChecker().check(
       speciesId: _speciesId!,
@@ -345,6 +369,7 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
       weather: _weather,
       moonPhase: const Astro().moonPhase(_time),
       ruleStatus: result?.status.name,
+      count: _count,
     );
     try {
       await ref.read(appDataProvider.notifier).upsertCatch(entry);
@@ -366,7 +391,7 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
         speciesId: _speciesId!,
         title: 'Petri Heil!',
         subtitle: [
-          s?.name ?? '',
+          '${s?.name ?? ''}${_count > 1 ? ' × $_count' : ''}',
           if (_length != null) Fmt.cm(_length),
           if (weight != null) Fmt.weight(weight),
           if (released) 'zurückgesetzt 💚',
@@ -397,6 +422,11 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
         .toList();
     final baitSuggestions = {...recentBaits, ...?species?.baits}.take(10).toList();
     final maxLen = (species?.maxCm ?? 100).toDouble();
+    final allCatches = ref.watch(catchesProvider);
+    // „Wie letzter Fang“ nur bei neuen Fängen ohne Vorlage anbieten, solange noch nichts gewählt ist.
+    final lastCatch = _isNew && widget.template == null && !_templateApplied && allCatches.isNotEmpty
+        ? allCatches.reduce((a, b) => a.time.isAfter(b.time) ? a : b)
+        : null;
     final weight = _manualWeight ?? _estimatedWeight;
 
     return Scaffold(
@@ -415,6 +445,18 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
         children: [
+          if (lastCatch != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ActionChip(
+                avatar: const Icon(Icons.content_copy_rounded, size: 18),
+                label: Text(
+                  'Wie letzter Fang: ${[findSpecies(lastCatch.speciesId)?.name ?? lastCatch.speciesId, if ((lastCatch.bait ?? '').isNotEmpty) lastCatch.bait!].join(' · ')}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onPressed: () => _applyTemplate(lastCatch),
+              ),
+            ),
           // ---------------------------------------------------------- Art
           SectionCard(
             onTap: _chooseSpecies,
@@ -515,6 +557,23 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
             onChanged: (v) => setState(() => _released = v),
             title: const Text('Zurückgesetzt (Catch & Release)'),
             secondary: Icon(Icons.water_drop_rounded, color: _released ? AppColors.ok : null),
+          ),
+          ListTile(
+            leading: const Icon(Icons.format_list_numbered_rounded),
+            title: Text(_count == 1 ? 'Ein Fisch' : '$_count gleiche Fische'),
+            subtitle: const Text('Für mehrere ähnliche Fische, z. B. einen Barschschwarm. Länge und Gewicht gelten je Fisch.'),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              IconButton(
+                tooltip: 'Weniger',
+                onPressed: _count <= 1 ? null : () => setState(() => _count--),
+                icon: const Icon(Icons.remove_circle_outline_rounded),
+              ),
+              IconButton(
+                tooltip: 'Mehr',
+                onPressed: _count >= 99 ? null : () => setState(() => _count++),
+                icon: const Icon(Icons.add_circle_outline_rounded),
+              ),
+            ]),
           ),
           // ---------------------------------------------------------- Wann & Wo
           SectionTitle('Wann & wo'),

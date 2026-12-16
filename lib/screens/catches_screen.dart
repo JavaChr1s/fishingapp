@@ -233,7 +233,7 @@ class CatchCard extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(species?.name ?? c.speciesId, style: theme.textTheme.titleMedium),
+                Text('${species?.name ?? c.speciesId}${c.count > 1 ? ' × ${c.count}' : ''}', style: theme.textTheme.titleMedium),
                 const SizedBox(height: 2),
                 Text(
                   [

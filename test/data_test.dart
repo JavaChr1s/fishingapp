@@ -122,7 +122,7 @@ void main() {
       expect(csv.startsWith('﻿'), isTrue);
       final lines = csv.substring(1).split('\r\n');
       expect(lines, hasLength(2));
-      expect(lines[1], startsWith('02.05.2026;06:05;Hecht;72,5;3100;nein;ja;'));
+      expect(lines[1], startsWith('02.05.2026;06:05;Hecht;1;72,5;3100;nein;ja;'));
       expect(lines[1], contains('"Gummi; grün"'));
     });
 

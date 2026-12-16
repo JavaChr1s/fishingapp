@@ -26,6 +26,7 @@ class CatchEntry {
     this.weather,
     this.moonPhase,
     this.ruleStatus,
+    this.count = 1,
   });
 
   final String id;
@@ -53,6 +54,10 @@ class CatchEntry {
 
   /// Ergebnis der Regelprüfung beim Speichern (z. B. "allowed", "mustRelease").
   final String? ruleStatus;
+
+  /// Anzahl gleichartiger Fische in diesem Eintrag (z. B. ein Barschschwarm).
+  /// Länge und Gewicht beziehen sich auf einen typischen Fisch.
+  final int count;
 
   bool get hasLocation => latitude != null && longitude != null;
   bool get kept => !released;
@@ -82,6 +87,7 @@ class CatchEntry {
     WeatherSnapshot? weather,
     double? moonPhase,
     String? ruleStatus,
+    int? count,
   }) =>
       CatchEntry(
         id: id,
@@ -105,6 +111,7 @@ class CatchEntry {
         weather: weather ?? this.weather,
         moonPhase: moonPhase ?? this.moonPhase,
         ruleStatus: ruleStatus ?? this.ruleStatus,
+        count: count ?? this.count,
       );
 
   Map<String, dynamic> toJson() => {
@@ -129,6 +136,7 @@ class CatchEntry {
         if (weather != null) 'weather': weather!.toJson(),
         if (moonPhase != null) 'moonPhase': moonPhase,
         if (ruleStatus != null) 'ruleStatus': ruleStatus,
+        if (count != 1) 'count': count,
       };
 
   factory CatchEntry.fromJson(Map<String, dynamic> j) => CatchEntry(
@@ -155,6 +163,7 @@ class CatchEntry {
             : WeatherSnapshot.fromJson(Map<String, dynamic>.from(j['weather'] as Map)),
         moonPhase: (j['moonPhase'] as num?)?.toDouble(),
         ruleStatus: j['ruleStatus'] as String?,
+        count: ((j['count'] as num?)?.toInt() ?? 1).clamp(1, 999),
       );
 }
 
