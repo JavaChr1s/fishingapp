@@ -17,7 +17,8 @@ val hasUploadKey = keystoreProperties.getProperty("storeFile") != null
 
 android {
     namespace = "de.fangfuchs"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 verlangt compileSdk 37 (Flutter-Standard ist noch 36).
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
