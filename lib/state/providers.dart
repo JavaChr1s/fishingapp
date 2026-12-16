@@ -21,6 +21,7 @@ import '../services/notification_service.dart';
 import '../services/pond_service.dart';
 import '../services/premium_service.dart';
 import '../services/regulation_repository.dart';
+import '../services/review_access.dart';
 import '../services/storage.dart';
 import '../services/weather_service.dart';
 
@@ -162,14 +163,32 @@ final premiumProvider = NotifierProvider<PremiumNotifier, PremiumState>(PremiumN
 class PremiumNotifier extends Notifier<PremiumState> {
   StreamSubscription<PremiumState>? _sub;
 
+  /// Prüfer-Zugang (nur Android, siehe [ReviewAccess]): schaltet Pro ohne Kauf frei.
+  bool _reviewAccess = false;
+
+  PremiumState _apply(PremiumState s) => _reviewAccess && !s.isPro ? s.copyWith(isPro: true) : s;
+
   @override
   PremiumState build() {
     final backend = ref.watch(premiumBackendProvider);
     _sub?.cancel();
-    _sub = backend.updates.listen((s) => state = s);
+    _sub = backend.updates.listen((s) => state = _apply(s));
     ref.onDispose(() => _sub?.cancel());
     unawaited(backend.init());
+    unawaited(ReviewAccess.isUnlocked().then((on) {
+      if (!on || !ref.mounted) return;
+      _reviewAccess = true;
+      state = _apply(state);
+    }));
     return backend.state;
+  }
+
+  /// Löst einen Prüfer-Code ein. Gibt zurück, ob er gültig war.
+  Future<bool> redeemReviewCode(String code) async {
+    if (!ReviewAccess.offered || !await ReviewAccess.redeem(code)) return false;
+    _reviewAccess = true;
+    state = _apply(state);
+    return true;
   }
 
   Future<void> buy(String productId) => ref.read(premiumBackendProvider).buy(productId);

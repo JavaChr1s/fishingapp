@@ -87,3 +87,11 @@ beitreten und die App installieren. Danach unter „Dashboard“ den Produktions
 
 Texte, Screenshots und das ausgefüllte Datensicherheits-Formular: Projektdateien
 `fangfuchs/google-play/` (Entwurf).
+
+## 7. Prüfer-Zugang
+
+Google verlangt, dass Prüfer (und die Tester im geschlossenen Test) alle Funktionen erreichen. Unter
+Mehr → Einstellungen → „Zugangscode einlösen“ (nur Android, nur solange Pro nicht aktiv ist) schaltet ein
+Code Pro auf dem Gerät dauerhaft frei. Im Code steht nur der SHA-256-Wert (`lib/services/review_access.dart`);
+der Klartext steht in der Play Console unter App-Inhalte → App-Zugriff. Neuer Code: Hash mit
+`printf '%s' 'CODE' | sha256sum` erzeugen und in `_codeHashes` ergänzen bzw. ersetzen.
