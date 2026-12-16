@@ -31,13 +31,14 @@ zwei Fingerabdrücke: den des Upload-Schlüssels (Skript) und den des App-Signat
 | Name | Art | Wofür |
 |---|---|---|
 | `PONDS_API_TOKEN` | Secret | Teich-API (derselbe Wert wie in Codemagic) |
-| `GOOGLE_MAPS_ANDROID_KEY` | Secret, optional | Google-Karte bei den Forellenhöfen |
 | `GOOGLE_SERVER_CLIENT_ID` | Variable | Web-Client-ID für den Drive-Abgleich (`docs/SYNC.md`) |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Secret, optional | automatischer Upload in den Test-Track |
 
-**Maps-Key:** Google Cloud Console → APIs → *Maps SDK for Android* aktivieren → Anmeldedaten → API-Schlüssel,
-Einschränkung „Android-Apps“: Paket `de.fangfuchs` + beide SHA-1, API-Einschränkung nur *Maps SDK for Android*.
-Places läuft nicht über diesen Key, sondern über den Worker.
+**Keine Google-Karte:** Für Projekte mit Rechnungsadresse im EWR gelten seit 08.07.2025 die EWR-Bedingungen
+der Google Maps Platform. Danach dürfen Places-Inhalte (Namen, Sterne) mit keiner Karte angezeigt werden, auch
+nicht mit einer Google-Karte; ein eigenes Cloud-Projekt ändert daran nichts
+(https://developers.google.com/maps/comms/eea/faq). Die Teichsuche ist deshalb eine Liste, die Route öffnet die
+Karten-App. Kein Maps-SDK-Key nötig.
 
 **Service-Konto für den Upload:** Google Cloud → IAM → Dienstkonten → neues Konto, JSON-Schlüssel erzeugen.
 Play Console → Nutzer und Berechtigungen → Nutzer einladen (E-Mail des Dienstkontos) → nur für Fangfuchs:

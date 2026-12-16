@@ -4,8 +4,7 @@
 # Was in Codemagic (nicht hier) hinterlegt sein muss:
 #   - App-Store-Connect-API-Key mit dem Namen aus `integrations.app_store_connect`
 #   - Zertifikat (Apple Distribution) und App-Store-Profil für die Bundle-ID
-#   - Variablengruppe "fangfuchs" mit PONDS_API_TOKEN (geheim),
-#     optional GOOGLE_MAPS_IOS_KEY (geheim) für die Google-Karte
+#   - Variablengruppe "fangfuchs" mit PONDS_API_TOKEN (geheim)
 workflows:
   ios-testflight:
     name: iOS · TestFlight
@@ -33,18 +32,11 @@ workflows:
         script: flutter pub get
       - name: IPA bauen
         script: |
-          # Google-Karte nur einschalten, wenn in der Gruppe "fangfuchs" ein Key liegt.
-          MAPS_DEFINE=""
-          if [ -n "$GOOGLE_MAPS_IOS_KEY" ]; then
-            echo "GOOGLE_MAPS_IOS_KEY = $GOOGLE_MAPS_IOS_KEY" > ios/Flutter/Secrets.xcconfig
-            MAPS_DEFINE="--dart-define=GOOGLE_MAPS=true"
-          fi
           # Versionsname kommt aus pubspec.yaml, die Buildnummer zählt Codemagic hoch.
           flutter build ipa --release \
             --build-number="$PROJECT_BUILD_NUMBER" \
             --dart-define=PONDS_API_URL="$PONDS_API_URL" \
             --dart-define=PONDS_API_TOKEN="$PONDS_API_TOKEN" \
-            $MAPS_DEFINE \
             --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       - build/ios/ipa/*.ipa

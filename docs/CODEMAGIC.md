@@ -46,7 +46,6 @@ Beim ersten Build ist mit Nacharbeit zu rechnen. Das Build-Protokoll zeigt dann,
      „Fetch profiles“.
 5. **Variablen:** In der App in Codemagic, Reiter „Environment variables“. Gruppe **`fangfuchs`** anlegen:
    - `PONDS_API_TOKEN` = das App-Token des Teich-Workers, „Secret“ angehakt.
-   - Später optional `GOOGLE_MAPS_IOS_KEY` = Maps-SDK-Key für iOS (beschränkt auf `de.fangfuchs`), „Secret“.
      Ohne diesen Key baut die App ohne Google-Karte, die Liste der Forellenhöfe funktioniert trotzdem.
 
 ## 3. Bauen
