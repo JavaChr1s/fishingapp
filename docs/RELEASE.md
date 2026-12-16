@@ -5,10 +5,9 @@
 - [ ] **Regeldaten prüfen** für alle Länder mit `"verification": "secondary"` (BE, BW, HB, HH, MV, RP, SH, SL, ST, TH)
       sowie die Küstenregeln in NI und die mit `"uncertain": true` markierten Regeln.
       Nach dem Abgleich `verification` auf `official` setzen. Anleitung: `assets/regulations/README.md`.
-- [ ] `AppInfo.supportEmail` und `AppInfo.privacyUrl` in `lib/core/app_info.dart` eintragen.
-- [ ] Datenschutzerklärung veröffentlichen (Standort → Bright Sky/DWD, Kartenkacheln → OpenStreetMap,
-      Teichsuche → eigener Cloudflare-Worker + Google Places, Google-Karte → Google Maps SDK,
-      In-App-Käufe → Apple/Google; keine Analyse).
+- [x] `AppInfo.supportEmail` und `AppInfo.privacyUrl` in `lib/core/app_info.dart` eingetragen.
+- [x] Datenschutzerklärung und Support-Seite liegen auf jung-christopher.de unter `/fangfuchs/datenschutz/`
+      und `/fangfuchs/support/` (Repo `JavaChr1s/jung-christopher.de`). Bei neuen Diensten dort ergänzen.
 - [ ] App-Namen final prüfen (Markenrecherche DPMA/EUIPO für „Fangfuchs“) und ggf. in `AppInfo.name`,
       `ios/Runner/Info.plist` (CFBundleDisplayName) und `AndroidManifest.xml` ändern.
 - [ ] Bundle-ID/Application-ID bei Apple und Google registrieren (im Projekt: `de.fangfuchs`).
