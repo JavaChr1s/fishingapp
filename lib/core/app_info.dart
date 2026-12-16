@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Zentrale App-Konstanten. Name, Preise und Produkt-IDs werden nur hier geändert.
 class AppInfo {
   static const name = 'Fangfuchs';
@@ -7,7 +9,17 @@ class AppInfo {
   /// Google-Karte nur aktivieren, wenn die Maps-SDK-Keys in iOS/Android
   /// eingetragen sind (siehe docs/RELEASE.md): `--dart-define=GOOGLE_MAPS=true`.
   static const googleMapsEnabled = bool.fromEnvironment('GOOGLE_MAPS');
-  static const termsUrl = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+  static const termsUrlApple = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+  static const termsUrlGooglePlay = 'https://play.google.com/intl/de_de/about/play-terms/';
+  static const packageName = 'de.fangfuchs';
+
+  /// Nutzungsbedingungen des Stores, über den gekauft wird.
+  static String termsUrlFor(TargetPlatform platform) =>
+      platform == TargetPlatform.android ? termsUrlGooglePlay : termsUrlApple;
+
+  /// Google Play: Seite, auf der der Nutzer sein Abo verwaltet oder kündigt.
+  static Uri playSubscriptionUrl(String productId) => Uri.https(
+      'play.google.com', '/store/account/subscriptions', {'sku': productId, 'package': packageName});
 
   /// So viele Fänge darf die Gratis-Version speichern. Pro: unbegrenzt.
   static const freeCatchLimit = 20;

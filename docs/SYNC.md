@@ -49,7 +49,8 @@ Im Google-Cloud-Projekt (dasselbe wie für Places):
 3. **OAuth-Client „Android“**: Paketname `de.fangfuchs`, SHA-1 des Signaturschlüssels. Für Play-Store-Builds
    zusätzlich den SHA-1 aus „App-Signatur“ der Play Console.
 4. **OAuth-Client „Webanwendung“**: Dessen Client-ID beim Build übergeben:
-   `flutter build appbundle --dart-define=GOOGLE_SERVER_CLIENT_ID=<web-client-id>`.
+   `flutter build appbundle --dart-define=GOOGLE_SERVER_CLIENT_ID=<web-client-id>`. Im GitHub-Workflow
+   `android-release.yml` als Repo-Variable `GOOGLE_SERVER_CLIENT_ID` (siehe `docs/ANDROID.md`).
    Ohne diese ID zeigt die App den Drive-Abgleich als „nicht verfügbar“.
 
 ## WLAN-Übertragung
