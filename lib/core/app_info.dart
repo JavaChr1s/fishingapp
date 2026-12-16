@@ -3,9 +3,7 @@ class AppInfo {
   static const name = 'Fangfuchs';
   static const tagline = 'Das Fangbuch, das die Regeln kennt';
   static const supportEmail = 'office@jung-christopher.de';
-  /// Vorerst die workers.dev-Adresse der Webseite: jung-christopher.de zeigt noch
-  /// nicht auf den Worker (Chris' Entscheidung vom 16.12.2026).
-  static const privacyUrl = 'https://jung-christopher.empty-grass-ee03.workers.dev/fangfuchs/datenschutz/';
+  static const privacyUrl = 'https://jung-christopher.de/fangfuchs/datenschutz/';
   /// Google-Karte nur aktivieren, wenn die Maps-SDK-Keys in iOS/Android
   /// eingetragen sind (siehe docs/RELEASE.md): `--dart-define=GOOGLE_MAPS=true`.
   static const googleMapsEnabled = bool.fromEnvironment('GOOGLE_MAPS');
