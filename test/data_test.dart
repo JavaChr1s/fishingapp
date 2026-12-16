@@ -2,18 +2,18 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:kescher/data/species_catalog.dart';
-import 'package:kescher/models/app_data.dart';
-import 'package:kescher/models/catch_entry.dart';
-import 'package:kescher/models/federal_state.dart';
-import 'package:kescher/models/license_document.dart';
-import 'package:kescher/models/regulation.dart';
-import 'package:kescher/models/spot.dart';
-import 'package:kescher/models/weather.dart';
-import 'package:kescher/services/export_service.dart';
-import 'package:kescher/services/notification_service.dart';
-import 'package:kescher/services/statistics.dart';
-import 'package:kescher/services/storage.dart';
+import 'package:fangfuchs/data/species_catalog.dart';
+import 'package:fangfuchs/models/app_data.dart';
+import 'package:fangfuchs/models/catch_entry.dart';
+import 'package:fangfuchs/models/federal_state.dart';
+import 'package:fangfuchs/models/license_document.dart';
+import 'package:fangfuchs/models/regulation.dart';
+import 'package:fangfuchs/models/spot.dart';
+import 'package:fangfuchs/models/weather.dart';
+import 'package:fangfuchs/services/export_service.dart';
+import 'package:fangfuchs/services/notification_service.dart';
+import 'package:fangfuchs/services/statistics.dart';
+import 'package:fangfuchs/services/storage.dart';
 
 CatchEntry c(String id, String species, DateTime t,
         {double? len, double? w, bool released = false, String? bait, String? spot, WeatherSnapshot? weather}) =>

@@ -8,22 +8,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:kescher/app.dart';
-import 'package:kescher/core/app_info.dart';
-import 'package:kescher/models/app_data.dart';
-import 'package:kescher/models/catch_entry.dart';
-import 'package:kescher/models/spot.dart';
-import 'package:kescher/screens/catch_edit_screen.dart';
-import 'package:kescher/screens/catches_screen.dart';
-import 'package:kescher/services/location_service.dart';
-import 'package:kescher/services/notification_service.dart';
-import 'package:kescher/services/pond_service.dart';
-import 'package:kescher/services/premium_service.dart';
-import 'package:kescher/services/regulation_repository.dart';
-import 'package:kescher/services/storage.dart';
-import 'package:kescher/services/weather_service.dart';
-import 'package:kescher/state/providers.dart';
-import 'package:kescher/widgets/rig_diagram.dart';
+import 'package:fangfuchs/app.dart';
+import 'package:fangfuchs/core/app_info.dart';
+import 'package:fangfuchs/models/app_data.dart';
+import 'package:fangfuchs/models/catch_entry.dart';
+import 'package:fangfuchs/models/spot.dart';
+import 'package:fangfuchs/screens/catch_edit_screen.dart';
+import 'package:fangfuchs/screens/catches_screen.dart';
+import 'package:fangfuchs/services/location_service.dart';
+import 'package:fangfuchs/services/notification_service.dart';
+import 'package:fangfuchs/services/pond_service.dart';
+import 'package:fangfuchs/services/premium_service.dart';
+import 'package:fangfuchs/services/regulation_repository.dart';
+import 'package:fangfuchs/services/storage.dart';
+import 'package:fangfuchs/services/weather_service.dart';
+import 'package:fangfuchs/state/providers.dart';
+import 'package:fangfuchs/widgets/rig_diagram.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FakeLocation extends LocationService {
@@ -124,7 +124,7 @@ Future<ProviderContainer> pumpApp(WidgetTester tester, AppData data, {bool pro =
     ],
   );
   addTearDown(container.dispose);
-  await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const KescherApp()));
+  await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const FangfuchsApp()));
   await tester.pumpAndSettle();
   return container;
 }
@@ -170,7 +170,7 @@ void main() {
 
   testWidgets('Onboarding: Bundesland wählen und Hinweis bestätigen', variant: android, (tester) async {
     final c = await pumpApp(tester, const AppData());
-    expect(find.text('Kescher'), findsOneWidget);
+    expect(find.text('Fangfuchs'), findsOneWidget);
     await tester.tap(find.text('Weiter'));
     await tester.pumpAndSettle();
     expect(find.text('Wo angelst du meistens?'), findsOneWidget);

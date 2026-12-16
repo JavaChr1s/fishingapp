@@ -1,0 +1,61 @@
+# Baut die iOS-App auf Codemagic und lädt sie zu App Store Connect (TestFlight).
+# Einrichtung Schritt für Schritt: docs/CODEMAGIC.md
+#
+# Was in Codemagic (nicht hier) hinterlegt sein muss:
+#   - App-Store-Connect-API-Key mit dem Namen aus `integrations.app_store_connect`
+#   - Zertifikat (Apple Distribution) und App-Store-Profil für die Bundle-ID
+#   - Variablengruppe "fangfuchs" mit PONDS_API_TOKEN (geheim),
+#     optional GOOGLE_MAPS_IOS_KEY (geheim) für die Google-Karte
+workflows:
+  ios-testflight:
+    name: iOS · TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      app_store_connect: fangfuchs-asc
+    environment:
+      flutter: 3.50.3
+      xcode: latest
+      groups:
+        - fangfuchs
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: de.fangfuchs
+      vars:
+        PONDS_API_URL: https://kescher-ponds.empty-grass-ee03.workers.dev
+    triggering:
+      # Start per Knopf in Codemagic oder automatisch bei einem Tag wie v1.0.0.
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'v*'
+          include: true
+    scripts:
+      - name: Signatur im Xcode-Projekt eintragen
+        script: xcode-project use-profiles
+      - name: Pakete laden
+        script: flutter pub get
+      - name: IPA bauen
+        script: |
+          # Google-Karte nur einschalten, wenn in der Gruppe "fangfuchs" ein Key liegt.
+          MAPS_DEFINE=""
+          if [ -n "$GOOGLE_MAPS_IOS_KEY" ]; then
+            echo "GOOGLE_MAPS_IOS_KEY = $GOOGLE_MAPS_IOS_KEY" > ios/Flutter/Secrets.xcconfig
+            MAPS_DEFINE="--dart-define=GOOGLE_MAPS=true"
+          fi
+          # Versionsname kommt aus pubspec.yaml, die Buildnummer zählt Codemagic hoch.
+          flutter build ipa --release \
+            --build-number="$PROJECT_BUILD_NUMBER" \
+            --dart-define=PONDS_API_URL="$PONDS_API_URL" \
+            --dart-define=PONDS_API_TOKEN="$PONDS_API_TOKEN" \
+            $MAPS_DEFINE \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Lädt den Build zu TestFlight hoch. Die Einreichung zum App-Review
+        # bleibt bewusst ein eigener Schritt in App Store Connect.
+        submit_to_testflight: true

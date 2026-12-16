@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kescher/data/knots.dart';
-import 'package:kescher/data/rigs_catalog.dart';
-import 'package:kescher/data/species_catalog.dart';
-import 'package:kescher/widgets/rig_diagram.dart';
+import 'package:fangfuchs/data/knots.dart';
+import 'package:fangfuchs/data/rigs_catalog.dart';
+import 'package:fangfuchs/data/species_catalog.dart';
+import 'package:fangfuchs/widgets/rig_diagram.dart';
 
 void main() {
   test('Montagen sind vollständig und eindeutig', () {

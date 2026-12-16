@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kescher/models/pond.dart';
-import 'package:kescher/services/pond_service.dart';
+import 'package:fangfuchs/models/pond.dart';
+import 'package:fangfuchs/services/pond_service.dart';
 
 void main() {
   group('PondService.parse', () {

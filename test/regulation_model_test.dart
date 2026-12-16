@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kescher/models/regulation.dart';
+import 'package:fangfuchs/models/regulation.dart';
 
 void main() {
   group('ClosedSeason', () {

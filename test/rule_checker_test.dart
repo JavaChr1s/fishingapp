@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kescher/models/federal_state.dart';
-import 'package:kescher/models/regulation.dart';
-import 'package:kescher/services/rule_checker.dart';
+import 'package:fangfuchs/models/federal_state.dart';
+import 'package:fangfuchs/models/regulation.dart';
+import 'package:fangfuchs/services/rule_checker.dart';
 
 StateRegulation load(String code) => StateRegulation.fromJson(
     jsonDecode(File('assets/regulations/$code.json').readAsStringSync()) as Map<String, dynamic>);

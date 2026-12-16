@@ -1,6 +1,6 @@
 /// Zentrale App-Konstanten. Name, Preise und Produkt-IDs werden nur hier geändert.
 class AppInfo {
-  static const name = 'Kescher';
+  static const name = 'Fangfuchs';
   static const tagline = 'Das Fangbuch, das die Regeln kennt';
   static const supportEmail = 'support@example.com'; // TODO: vor Release echte Adresse eintragen
   static const privacyUrl = 'https://example.com/datenschutz'; // TODO: Datenschutzerklärung veröffentlichen
@@ -27,9 +27,9 @@ class AppInfo {
 
 /// In-App-Käufe. Die IDs müssen identisch in App Store Connect bzw. Google Play angelegt werden.
 class ProProducts {
-  static const monthly = 'kescher_pro_monthly';
-  static const yearly = 'kescher_pro_yearly';
-  static const lifetime = 'kescher_pro_lifetime';
+  static const monthly = 'fangfuchs_pro_monthly';
+  static const yearly = 'fangfuchs_pro_yearly';
+  static const lifetime = 'fangfuchs_pro_lifetime';
   static const all = {monthly, yearly, lifetime};
 
   /// Anzeigepreise, falls der Store (noch) keine Preise liefert, z. B. in der Vorschau.

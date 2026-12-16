@@ -1,0 +1,75 @@
+# Mit Codemagic bauen und zu App Store Connect hochladen
+
+Im Repo ist alles vorbereitet: `codemagic.yaml` baut die iOS-App, signiert sie und lädt sie zu
+TestFlight hoch. Was fehlt, sind Konten und Schlüssel. Die kann nur der Inhaber des Apple-Kontos
+anlegen. Reihenfolge einhalten, jeder Schritt braucht den vorigen.
+
+Bundle-ID der App: **`de.fangfuchs`**
+
+Stand 16.12.2026: Der Ablauf ist nach der Codemagic-Dokumentation geschrieben, aber noch nie gelaufen.
+Beim ersten Build ist mit Nacharbeit zu rechnen. Das Build-Protokoll zeigt dann, woran es liegt.
+
+## 1. Apple (einmalig)
+
+1. **Apple Developer Program** beitreten (99 USD im Jahr): <https://developer.apple.com/programs/enroll/>.
+   Die Freischaltung kann ein bis zwei Tage dauern.
+2. **Bundle-ID registrieren:** <https://developer.apple.com/account/resources/identifiers/list>,
+   Plus, „App IDs“, „App“. Description `Fangfuchs`, Bundle ID „Explicit“ `de.fangfuchs`.
+   Bei den Capabilities nichts ankreuzen (In-App-Käufe sind immer aktiv).
+   Meldet Apple, dass die ID vergeben ist: Bescheid geben, dann wird sie im Repo geändert.
+3. **App anlegen:** <https://appstoreconnect.apple.com/apps>, Plus, „Neue App“. Plattform iOS,
+   Name `Fangfuchs` (muss im App Store frei sein; lehnt Apple ihn ab, Bescheid geben), Sprache Deutsch,
+   Bundle-ID `de.fangfuchs` auswählen, SKU frei wählbar (z. B. `fangfuchs-ios`).
+4. **API-Key für Codemagic:** App Store Connect, „Benutzer und Zugriff“, Reiter „Integrationen“,
+   „App Store Connect API“, Plus. Name `Codemagic`, Zugriff **App Manager**.
+   Die `.p8`-Datei herunterladen (geht nur einmal) und **Issuer ID** und **Key ID** notieren.
+   Die Datei nicht ins Repo legen und nicht in einen Chat kopieren.
+
+## 2. Codemagic (einmalig)
+
+1. Auf <https://codemagic.io/signup> mit GitHub anmelden und der Codemagic-GitHub-App Zugriff auf
+   `JavaChr1s/fishingapp` geben. Ein persönliches Konto hat 500 Build-Minuten im Monat gratis
+   (Stand 12/2026, Mac mini M2). Ein Build dauert grob 10 bis 15 Minuten.
+2. „Add application“, Repository `fishingapp` wählen, als Projekttyp „Flutter App“ wählen. Codemagic erkennt die `codemagic.yaml` im Repo von selbst.
+3. **API-Key hinterlegen:** Team- bzw. Kontoeinstellungen, „Integrations“, „Developer Portal“,
+   „Manage keys“, „Add key“. Name genau **`fangfuchs-asc`** (so heißt er in `codemagic.yaml`),
+   dazu Issuer ID, Key ID und die `.p8`-Datei.
+4. **Signatur:** Einstellungen, „codemagic.yaml settings“, „Code signing identities“.
+   - „iOS certificates“, „Generate certificate“: Typ **Apple Distribution**, Key `fangfuchs-asc`,
+     Referenzname z. B. `fangfuchs-dist`. Das angebotene Zertifikat herunterladen und sicher aufbewahren.
+   - „iOS provisioning profiles“, „Fetch profiles“: das Profil vom Typ **App Store** für `de.fangfuchs`
+     auswählen und laden, Referenzname z. B. `fangfuchs-appstore`.
+     Erscheint keines: unter <https://developer.apple.com/account/resources/profiles/list> ein Profil
+     „App Store Connect“ für `de.fangfuchs` mit dem neuen Zertifikat anlegen, dann erneut „Fetch profiles“.
+5. **Variablen:** In der App in Codemagic, Reiter „Environment variables“. Gruppe **`fangfuchs`** anlegen:
+   - `PONDS_API_TOKEN` = das App-Token des Teich-Workers, „Secret“ angehakt.
+   - Später optional `GOOGLE_MAPS_IOS_KEY` = Maps-SDK-Key für iOS (beschränkt auf `de.fangfuchs`), „Secret“.
+     Ohne diesen Key baut die App ohne Google-Karte, die Liste der Forellenhöfe funktioniert trotzdem.
+
+## 3. Bauen
+
+- In Codemagic „Start new build“, Branch `main`, Workflow **iOS · TestFlight**.
+- Oder ein Tag pushen, das mit `v` beginnt (z. B. `v1.0.0`), dann startet der Build von selbst.
+- Der Versionsname kommt aus `version:` in `pubspec.yaml`, die Buildnummer zählt Codemagic hoch.
+- Nach 10 bis 30 Minuten Verarbeitung bei Apple erscheint der Build in App Store Connect unter
+  „TestFlight“. Interne Tester (bis 100, über „Benutzer und Zugriff“ eingeladen) können sofort testen.
+
+## 4. Vor der Einreichung zum App-Review
+
+Der Upload zu TestFlight klappt schon jetzt. Für die Veröffentlichung im App Store fehlen noch:
+
+- In-App-Käufe in App Store Connect anlegen: `fangfuchs_pro_monthly`, `fangfuchs_pro_yearly`
+  (7 Tage Probezeit), `fangfuchs_pro_lifetime`. Dafür müssen unter „Geschäftliches“ der Vertrag für
+  kostenpflichtige Apps, Bank- und Steuerdaten hinterlegt sein.
+- Datenschutzerklärung veröffentlichen und `AppInfo.privacyUrl` sowie `AppInfo.supportEmail` eintragen.
+- Angaben zum Datenschutz („App Privacy“), Altersfreigabe, Beschreibung, Screenshots
+  (iPhone 6,9 Zoll, und iPad 13 Zoll, solange die App auch für iPad gebaut wird).
+- Restliche Punkte aus `docs/RELEASE.md` (Regeldaten prüfen, Markenrecherche zum Namen).
+
+## Wenn der Build fehlschlägt
+
+- „No matching profiles found“: Bundle-ID im Profil und in `codemagic.yaml` vergleichen, Profil muss
+  vom Typ App Store sein und das hinterlegte Zertifikat enthalten.
+- „Group fangfuchs not found“: Schritt 2.5 fehlt.
+- „Authentication credentials are missing or invalid“: API-Key-Name ist nicht `fangfuchs-asc` oder der
+  Key hat nicht die Rolle App Manager.

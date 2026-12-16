@@ -1,7 +1,7 @@
-# Kescher – das Fangbuch, das die Regeln kennt
+# Fangfuchs – das Fangbuch, das die Regeln kennt
 
 Flutter-App für Angler in Deutschland (iOS zuerst, Android mit derselben Codebasis).
-Arbeitstitel „Kescher“ – der Name steht zentral in `lib/core/app_info.dart`.
+Die App heißt „Fangfuchs“ (bis 16.12.2026 Arbeitstitel „Kescher“, der im App Store vergeben ist). Der Name steht zentral in `lib/core/app_info.dart`.
 
 ## Was die App kann
 

@@ -9,7 +9,7 @@ import '../services/premium_service.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
 
-/// Kaufseite für Kescher Pro. Wird von jeder gesperrten Funktion aus geöffnet.
+/// Kaufseite für Fangfuchs Pro. Wird von jeder gesperrten Funktion aus geöffnet.
 class PaywallScreen extends ConsumerStatefulWidget {
   const PaywallScreen({super.key, this.highlight});
   final ProFeature? highlight;

@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kescher/data/species_catalog.dart';
-import 'package:kescher/data/species_images.dart';
+import 'package:fangfuchs/data/species_catalog.dart';
+import 'package:fangfuchs/data/species_images.dart';
 
 void main() {
   test('Jede Fischtafel gehört zu einer Art und hat Datei, Lizenz und Quelle', () {

@@ -50,7 +50,7 @@ ein Fehler im Worker keine Kosten verursachen.
    - *Places API (New)* aktivieren und einen API-Key erstellen. Den Key auf **Places API (New)**
      beschränken. Dieser Key bleibt geheim im Worker.
    - *Maps SDK for iOS* und *Maps SDK for Android* aktivieren und je einen eigenen Key erstellen,
-     beschränkt auf die Bundle-ID `de.kescher` bzw. Paketname + SHA-1. Diese Keys stehen in der App
+     beschränkt auf die Bundle-ID `de.fangfuchs` bzw. Paketname + SHA-1. Diese Keys stehen in der App
      (siehe `docs/RELEASE.md`).
 2. **Cloudflare**
    ```bash

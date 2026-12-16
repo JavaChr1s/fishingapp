@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kescher/models/weather.dart';
-import 'package:kescher/services/astro.dart';
-import 'package:kescher/services/bite_forecast.dart';
+import 'package:fangfuchs/models/weather.dart';
+import 'package:fangfuchs/services/astro.dart';
+import 'package:fangfuchs/services/bite_forecast.dart';
 
 void main() {
   const astro = Astro();

@@ -1,4 +1,4 @@
-package de.kescher.kescher
+package de.fangfuchs
 
 import io.flutter.embedding.android.FlutterActivity
 

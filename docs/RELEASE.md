@@ -9,12 +9,13 @@
 - [ ] Datenschutzerklärung veröffentlichen (Standort → Bright Sky/DWD, Kartenkacheln → OpenStreetMap,
       Teichsuche → eigener Cloudflare-Worker + Google Places, Google-Karte → Google Maps SDK,
       In-App-Käufe → Apple/Google; keine Analyse).
-- [ ] App-Namen final prüfen (Markenrecherche DPMA/EUIPO für „Kescher“) und ggf. in `AppInfo.name`,
+- [ ] App-Namen final prüfen (Markenrecherche DPMA/EUIPO für „Fangfuchs“) und ggf. in `AppInfo.name`,
       `ios/Runner/Info.plist` (CFBundleDisplayName) und `AndroidManifest.xml` ändern.
-- [ ] Bundle-ID/Application-ID festlegen (derzeit `de.kescher.kescher`).
+- [ ] Bundle-ID/Application-ID bei Apple und Google registrieren (im Projekt: `de.fangfuchs`).
+- [ ] Codemagic und App Store Connect einrichten: `docs/CODEMAGIC.md`.
 - [ ] App-Icon und Splash erstellen (z. B. mit `flutter_launcher_icons`).
 - [ ] In-App-Produkte in App Store Connect und Google Play anlegen:
-      `kescher_pro_monthly`, `kescher_pro_yearly` (7 Tage Probezeit), `kescher_pro_lifetime`.
+      `fangfuchs_pro_monthly`, `fangfuchs_pro_yearly` (7 Tage Probezeit), `fangfuchs_pro_lifetime`.
 - [ ] Optional: RevenueCat anbinden (siehe `docs/MONETARISIERUNG.md`).
 - [ ] Kartenkacheln: Für größere Nutzerzahlen einen eigenen Tile-Anbieter nutzen
       (z. B. MapTiler, Stadia) – die OSM-Server sind nicht für App-Traffic gedacht.

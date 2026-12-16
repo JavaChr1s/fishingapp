@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kescher/data/species_catalog.dart';
-import 'package:kescher/models/federal_state.dart';
-import 'package:kescher/models/regulation.dart';
+import 'package:fangfuchs/data/species_catalog.dart';
+import 'package:fangfuchs/models/federal_state.dart';
+import 'package:fangfuchs/models/regulation.dart';
 
 /// Prüft alle Regeldateien unter assets/regulations/. Schlägt fehl, sobald eine
 /// Datei kaputt ist – so fallen Tippfehler bei Regel-Updates sofort auf.

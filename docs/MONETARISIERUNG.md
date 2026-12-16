@@ -1,4 +1,4 @@
-# Geldverdienen mit Kescher
+# Geldverdienen mit Fangfuchs
 
 ## Entscheidung: Freemium + Pro, keine Werbung
 
@@ -17,7 +17,7 @@ kann es weiter ansehen und bearbeiten, nur Neues anlegen geht dann nicht.
 ### Warum so
 
 - **Fishbrain** (Marktführer) wird in Bewertungen vor allem für die Paywall kritisiert: Fangorte
-  und Köderdaten hinter teurem Abo, dazu Datenschutzsorgen beim Teilen von Spots. Kescher lässt das
+  und Köderdaten hinter teurem Abo, dazu Datenschutzsorgen beim Teilen von Spots. Fangfuchs lässt das
   Fangbuch mit allen Funktionen kostenlos ausprobieren (20 Fänge, Entscheidung Chris 16.12.2026) und
   speichert alles lokal.
 - **Deutsche Apps** (Fishing Plus, AngelStratege, HookBook u. a.) haben entweder Regeln *oder* ein
