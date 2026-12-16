@@ -7,7 +7,8 @@ Arbeitstitel „Kescher“ – der Name steht zentral in `lib/core/app_info.dart
 
 | Bereich | Kostenlos | Pro |
 |---|---|---|
-| Fangbuch (unbegrenzt, Fotos, Köder, Methode, Gewässer) | ✓ | ✓ |
+| Fangbuch (unbegrenzt, Fotos, Köder, Methode) | ✓ | ✓ |
+| Gewässer & Spots speichern | bis 10 | unbegrenzt |
 | Automatisch: Wetter, Luftdruck + 3-h-Trend, Wind, Mondphase beim Fang | ✓ | ✓ |
 | **Regel-Ampel beim Eintragen**: Schonzeit, Mindest-/Höchstmaß, Tageslimit, ganzjährig geschützt | Heimat-Bundesland | alle 16 Länder + GPS-Erkennung |
 | Schnellprüfung „Darf ich den mitnehmen?“, Schonzeit-Kalender, Quellenangaben | Heimat-Bundesland | alle 16 Länder |

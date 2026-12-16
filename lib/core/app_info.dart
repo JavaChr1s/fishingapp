@@ -8,6 +8,14 @@ class AppInfo {
   /// eingetragen sind (siehe docs/RELEASE.md): `--dart-define=GOOGLE_MAPS=true`.
   static const googleMapsEnabled = bool.fromEnvironment('GOOGLE_MAPS');
   static const termsUrl = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+
+  /// So viele Gewässer & Spots darf die Gratis-Version speichern. Pro: unbegrenzt.
+  static const freeSpotLimit = 10;
+
+  /// Darf ein weiteres Gewässer angelegt werden? Bestehende bleiben immer
+  /// sichtbar und bearbeitbar, auch wenn es mehr als das Limit sind
+  /// (z. B. nach Ablauf von Pro oder dem Einspielen einer Sicherung).
+  static bool canAddSpot({required bool isPro, required int count}) => isPro || count < freeSpotLimit;
 }
 
 /// In-App-Käufe. Die IDs müssen identisch in App Store Connect bzw. Google Play angelegt werden.
@@ -36,6 +44,7 @@ enum ProFeature {
   documents('Fischereischein & Angelkarten mit Ablauf-Erinnerung'),
   export('Fangmeldung als PDF & Export für Excel (CSV)'),
   map('Private Fangkarte'),
+  spots('Unbegrenzt viele Gewässer & Spots (gratis: ${AppInfo.freeSpotLimit})'),
   ponds('Google-Sterne & Sternefilter für Forellenhöfe');
 
   const ProFeature(this.label);

@@ -10,6 +10,9 @@
 
 Preise und Produkt-IDs stehen nur in `lib/core/app_info.dart` (`ProProducts`).
 
+Gratis sind bis zu 10 gespeicherte Gewässer & Spots (`AppInfo.freeSpotLimit`), Pro hebt das Limit auf.
+Fänge bleiben unbegrenzt. Wer schon mehr Gewässer hat (Pro abgelaufen, Sicherung eingespielt), behält sie.
+
 ### Warum so
 
 - **Fishbrain** (Marktführer) wird in Bewertungen vor allem für die Paywall kritisiert: Fangorte

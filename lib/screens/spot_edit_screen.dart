@@ -23,11 +23,27 @@ class SpotEditScreen extends ConsumerStatefulWidget {
   final String? stateCode;
 
   /// Gibt die ID des gespeicherten Gewässers zurück.
+  ///
+  /// Neue Gewässer sind in der Gratis-Version auf [AppInfo.freeSpotLimit]
+  /// begrenzt: ist das Limit erreicht, öffnet sich stattdessen die Pro-Seite.
   static Future<String?> open(BuildContext context,
-          {Spot? existing, double? initialLat, double? initialLon, String? stateCode}) =>
-      Navigator.of(context).push<String>(MaterialPageRoute(
-        builder: (_) => SpotEditScreen(existing: existing, initialLat: initialLat, initialLon: initialLon, stateCode: stateCode),
-      ));
+      {Spot? existing, double? initialLat, double? initialLon, String? stateCode}) async {
+    if (existing == null) {
+      final container = ProviderScope.containerOf(context, listen: false);
+      bool allowed() => AppInfo.canAddSpot(
+            isPro: container.read(isProProvider),
+            count: container.read(spotsProvider).length,
+          );
+      if (!allowed()) {
+        await PaywallScreen.open(context, highlight: ProFeature.spots);
+        // Wurde Pro gerade gekauft, geht es direkt mit dem neuen Gewässer weiter.
+        if (!context.mounted || !allowed()) return null;
+      }
+    }
+    return Navigator.of(context).push<String>(MaterialPageRoute(
+      builder: (_) => SpotEditScreen(existing: existing, initialLat: initialLat, initialLon: initialLon, stateCode: stateCode),
+    ));
+  }
 
   @override
   ConsumerState<SpotEditScreen> createState() => _SpotEditScreenState();
