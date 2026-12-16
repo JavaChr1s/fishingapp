@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- App-Icon Fangfuchs (Variante B, von Chris am 16.12.2026 gewählt).
+       Die Gruppen #background und #foreground werden von render.js auch einzeln
+       gerendert (Android: adaptives Icon). -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0B3440"/><stop offset="1" stop-color="#051A21"/>
+    </linearGradient>
+    <linearGradient id="fish" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFC145"/><stop offset="1" stop-color="#FF5A3C"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.45" cy="0.45" r="0.6">
+      <stop offset="0" stop-color="#14A3A0" stop-opacity="0.55"/><stop offset="1" stop-color="#14A3A0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g id="background">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect width="1024" height="1024" fill="url(#glow)"/>
+  </g>
+  <g id="foreground">
+    <!-- Fisch -->
+    <path d="M176 450 Q430 190 700 450 L850 310 Q800 450 850 590 L700 450 Q430 710 176 450 Z" fill="url(#fish)" stroke="url(#fish)" stroke-width="30" stroke-linejoin="round"/>
+    <circle cx="318" cy="418" r="28" fill="#06222B"/>
+    <!-- Maßstriche -->
+    <g stroke="#5FD3C6" stroke-width="28" stroke-linecap="round">
+      <line x1="200" y1="760" x2="200" y2="850"/>
+      <line x1="304" y1="800" x2="304" y2="850"/>
+      <line x1="408" y1="800" x2="408" y2="850"/>
+      <line x1="512" y1="760" x2="512" y2="850"/>
+      <line x1="616" y1="800" x2="616" y2="850"/>
+      <line x1="720" y1="800" x2="720" y2="850"/>
+      <line x1="824" y1="760" x2="824" y2="850"/>
+    </g>
+  </g>
+</svg>
