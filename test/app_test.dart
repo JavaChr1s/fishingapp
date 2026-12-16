@@ -9,8 +9,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:kescher/app.dart';
+import 'package:kescher/core/app_info.dart';
 import 'package:kescher/models/app_data.dart';
 import 'package:kescher/models/catch_entry.dart';
+import 'package:kescher/models/spot.dart';
 import 'package:kescher/screens/catches_screen.dart';
 import 'package:kescher/services/location_service.dart';
 import 'package:kescher/services/notification_service.dart';
@@ -126,10 +128,13 @@ Future<ProviderContainer> pumpApp(WidgetTester tester, AppData data, {bool pro =
   return container;
 }
 
-AppData onboarded({List<CatchEntry> catches = const []}) => AppData(
+AppData onboarded({List<CatchEntry> catches = const [], List<Spot> spots = const []}) => AppData(
       settings: const AppSettings(homeStateCode: 'NW', onboardingDone: true, disclaimerAccepted: true, anglerName: 'Chris'),
       catches: catches,
+      spots: spots,
     );
+
+List<Spot> manySpots(int n) => [for (var i = 1; i <= n; i++) Spot(id: 's$i', name: 'See ${i.toString().padLeft(2, '0')}')];
 
 /// Echte Schrift statt der Test-Schrift "Ahem" laden, damit Überläufe realistisch geprüft werden.
 Future<void> loadRealFonts() async {
@@ -230,6 +235,68 @@ void main() {
     await tester.tap(find.text('7 Tage gratis testen'));
     await tester.pumpAndSettle();
     expect(c.read(isProProvider), isTrue);
+  });
+
+  test('Gratis-Limit für Gewässer', () {
+    expect(AppInfo.freeSpotLimit, 10);
+    expect(AppInfo.canAddSpot(isPro: false, count: 0), isTrue);
+    expect(AppInfo.canAddSpot(isPro: false, count: 9), isTrue);
+    expect(AppInfo.canAddSpot(isPro: false, count: 10), isFalse);
+    expect(AppInfo.canAddSpot(isPro: false, count: 25), isFalse);
+    expect(AppInfo.canAddSpot(isPro: true, count: 10), isTrue);
+    expect(AppInfo.canAddSpot(isPro: true, count: 500), isTrue);
+  });
+
+  testWidgets('Gewässer gratis: 10. lässt sich anlegen, danach kommt der Pro-Hinweis', variant: android, (tester) async {
+    final c = await pumpApp(tester, onboarded(spots: manySpots(9)));
+    await tester.tap(find.text('Mehr'));
+    await tester.pumpAndSettle();
+    expect(find.text('9 von 10 gespeichert'), findsOneWidget);
+    await tester.tap(find.text('9 von 10 gespeichert'));
+    await tester.pumpAndSettle();
+
+    // Das zehnte Gewässer ist noch frei.
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Angeln ohne Grenzen'), findsNothing);
+    await tester.enterText(find.byType(TextField).first, 'Zehnter See');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(c.read(spotsProvider), hasLength(10));
+
+    // Beim elften öffnet sich die Pro-Seite, gespeichert wird nichts.
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Angeln ohne Grenzen'), findsOneWidget);
+    expect(find.textContaining('Unbegrenzt viele Gewässer'), findsOneWidget);
+    expect(c.read(spotsProvider), hasLength(10));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Gewässer gratis: bestehende bleiben bearbeitbar, auch über dem Limit', variant: android, (tester) async {
+    await pumpApp(tester, onboarded(spots: manySpots(12)));
+    await tester.tap(find.text('Mehr'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('12 von 10 gespeichert'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('See 01'));
+    await tester.pumpAndSettle();
+    expect(find.text('Angeln ohne Grenzen'), findsNothing);
+    expect(find.text('Speichern'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Gewässer mit Pro: kein Limit', variant: android, (tester) async {
+    await pumpApp(tester, onboarded(spots: manySpots(12)), pro: true);
+    await tester.tap(find.text('Mehr'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('12 gespeichert'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Angeln ohne Grenzen'), findsNothing);
+    expect(find.text('Speichern'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Fangdetail mit Regelprüfung', variant: android, (tester) async {

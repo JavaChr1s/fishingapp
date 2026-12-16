@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/app_info.dart';
 import '../core/theme.dart';
 import '../models/federal_state.dart';
 import '../state/providers.dart';
@@ -18,6 +19,8 @@ class SpotsScreen extends ConsumerWidget {
     final spots = [...ref.watch(spotsProvider)]..sort((a, b) => (b.favorite ? 1 : 0).compareTo(a.favorite ? 1 : 0));
     final catches = ref.watch(catchesProvider);
     final theme = Theme.of(context);
+    final isPro = ref.watch(isProProvider);
+    final full = !AppInfo.canAddSpot(isPro: isPro, count: spots.length);
     return Scaffold(
       appBar: AppBar(title: const Text('Gewässer')),
       floatingActionButton: FloatingActionButton.extended(
@@ -35,9 +38,22 @@ class SpotsScreen extends ConsumerWidget {
             )
           : ListView.separated(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-              itemCount: spots.length,
+              itemCount: spots.length + (isPro ? 0 : 1),
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, i) {
+                if (i == spots.length) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                    child: Text(
+                      full
+                          ? '${spots.length} von ${AppInfo.freeSpotLimit} Gewässern gespeichert. '
+                              'Mit Pro legst du beliebig viele an.'
+                          : '${spots.length} von ${AppInfo.freeSpotLimit} Gewässern in der Gratis-Version gespeichert.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  );
+                }
                 final s = spots[i];
                 final count = catches.where((c) => c.spotId == s.id).length;
                 return SectionCard(

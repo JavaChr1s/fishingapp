@@ -33,7 +33,8 @@ class MoreScreen extends ConsumerWidget {
     final theme = Theme.of(context);
 
     final tiles = [
-      _TileData(Icons.water_rounded, 'Gewässer', '${spots.length} gespeichert', AppColors.teal, () => SpotsScreen.open(context)),
+      _TileData(Icons.water_rounded, 'Gewässer',
+          premium.isPro ? '${spots.length} gespeichert' : '${spots.length} von ${AppInfo.freeSpotLimit} gespeichert', AppColors.teal, () => SpotsScreen.open(context)),
       _TileData(Icons.badge_rounded, 'Dokumente', docWarn > 0 ? '$docWarn läuft ab' : 'Schein & Karten', docWarn > 0 ? AppColors.danger : AppColors.petrol,
           () => DocumentsScreen.open(context), pro: true),
       _TileData(Icons.auto_graph_rounded, 'Beißprognose', '7 Tage & Luftdruck', AppColors.coral, () => ForecastScreen.open(context)),
