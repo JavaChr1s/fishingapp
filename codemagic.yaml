@@ -12,7 +12,8 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 45
     integrations:
-      app_store_connect: fangfuchs-asc
+      # Name des API-Keys in Codemagic (Team integrations, Developer Portal).
+      app_store_connect: Somnivo ASC
     environment:
       flutter: 3.50.3
       xcode: latest
@@ -56,6 +57,8 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        # Lädt den Build zu TestFlight hoch. Die Einreichung zum App-Review
-        # bleibt bewusst ein eigener Schritt in App Store Connect.
-        submit_to_testflight: true
+        # Der Build wird immer zu App Store Connect hochgeladen und steht dort
+        # internen Testern in TestFlight bereit. `true` würde ihn zusätzlich zur
+        # externen Beta-Prüfung einreichen. Das scheitert, solange in
+        # App Store Connect die Testinformationen fehlen.
+        submit_to_testflight: false
