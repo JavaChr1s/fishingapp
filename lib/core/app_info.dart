@@ -9,6 +9,13 @@ class AppInfo {
   static const googleMapsEnabled = bool.fromEnvironment('GOOGLE_MAPS');
   static const termsUrl = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 
+  /// So viele Fänge darf die Gratis-Version speichern. Pro: unbegrenzt.
+  static const freeCatchLimit = 20;
+
+  /// Darf ein weiterer Fang eingetragen werden? Bestehende Fänge bleiben immer
+  /// sichtbar und bearbeitbar, auch über dem Limit.
+  static bool canAddCatch({required bool isPro, required int count}) => isPro || count < freeCatchLimit;
+
   /// So viele Gewässer & Spots darf die Gratis-Version speichern. Pro: unbegrenzt.
   static const freeSpotLimit = 10;
 
@@ -37,6 +44,7 @@ class ProProducts {
 
 /// Funktionen, die Pro benötigen. Alles andere ist kostenlos.
 enum ProFeature {
+  catches('Unbegrenztes Fangbuch (gratis: ${AppInfo.freeCatchLimit} Fänge)'),
   allStates('Alle 16 Bundesländer & automatische Erkennung per GPS'),
   waterRules('Eigene Gewässerregeln (Verein, Gastkarte)'),
   insights('Auswertungen: Uhrzeit, Mond, Luftdruck, Köder'),

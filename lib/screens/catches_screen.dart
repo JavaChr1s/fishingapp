@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/app_info.dart';
 import '../core/format.dart';
 import '../core/theme.dart';
 import '../data/species_catalog.dart';
@@ -12,6 +13,7 @@ import '../widgets/photo_image.dart';
 import 'catch_detail_screen.dart';
 import 'catch_edit_screen.dart';
 import 'catch_map_view.dart';
+import 'paywall_screen.dart';
 import 'stats_view.dart';
 
 enum _CatchView { list, stats, map }
@@ -133,6 +135,28 @@ class _CatchesScreenState extends ConsumerState<CatchesScreen> {
                       ),
                     ),
                   ),
+                  if (!ref.watch(isProProvider) && all.length >= AppInfo.freeCatchLimit - 5)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: SectionCard(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          onTap: () => PaywallScreen.open(context, highlight: ProFeature.catches),
+                          child: Row(children: [
+                            const Icon(Icons.menu_book_rounded, color: AppColors.coral),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                '${all.length} von ${AppInfo.freeCatchLimit} Fängen der Gratis-Version gespeichert. '
+                                'Mit Pro ist dein Fangbuch unbegrenzt.',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right_rounded),
+                          ]),
+                        ),
+                      ),
+                    ),
                   if (filtered.isEmpty)
                     const SliverFillRemaining(
                       hasScrollBody: false,

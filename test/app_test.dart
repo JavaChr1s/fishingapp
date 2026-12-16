@@ -13,6 +13,7 @@ import 'package:kescher/core/app_info.dart';
 import 'package:kescher/models/app_data.dart';
 import 'package:kescher/models/catch_entry.dart';
 import 'package:kescher/models/spot.dart';
+import 'package:kescher/screens/catch_edit_screen.dart';
 import 'package:kescher/screens/catches_screen.dart';
 import 'package:kescher/services/location_service.dart';
 import 'package:kescher/services/notification_service.dart';
@@ -134,6 +135,11 @@ AppData onboarded({List<CatchEntry> catches = const [], List<Spot> spots = const
       spots: spots,
     );
 
+List<CatchEntry> manyCatches(int n) => [
+      for (var i = 1; i <= n; i++)
+        CatchEntry(id: 'c$i', speciesId: i.isEven ? 'barsch' : 'zander', time: DateTime(2027, 2, 1 + i % 27, 8), lengthCm: 30.0 + i),
+    ];
+
 List<Spot> manySpots(int n) => [for (var i = 1; i <= n; i++) Spot(id: 's$i', name: 'See ${i.toString().padLeft(2, '0')}')];
 
 /// Echte Schrift statt der Test-Schrift "Ahem" laden, damit Überläufe realistisch geprüft werden.
@@ -235,6 +241,64 @@ void main() {
     await tester.tap(find.text('7 Tage gratis testen'));
     await tester.pumpAndSettle();
     expect(c.read(isProProvider), isTrue);
+  });
+
+  test('Gratis-Limit für Fänge', () {
+    expect(AppInfo.freeCatchLimit, 20);
+    expect(AppInfo.canAddCatch(isPro: false, count: 19), isTrue);
+    expect(AppInfo.canAddCatch(isPro: false, count: 20), isFalse);
+    expect(AppInfo.canAddCatch(isPro: false, count: 99), isFalse);
+    expect(AppInfo.canAddCatch(isPro: true, count: 2000), isTrue);
+  });
+
+  testWidgets('Fänge gratis: der 20. Fang lässt sich eintragen', variant: android, (tester) async {
+    await pumpApp(tester, onboarded(catches: manyCatches(19)));
+    await tester.tap(find.byTooltip('Fang eintragen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Angeln ohne Grenzen'), findsNothing);
+    expect(find.byType(CatchEditScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Fänge gratis: beim 21. Fang kommt der Pro-Hinweis', variant: android, (tester) async {
+    final c = await pumpApp(tester, onboarded(catches: manyCatches(20)));
+    await tester.tap(find.byTooltip('Fang eintragen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Angeln ohne Grenzen'), findsOneWidget);
+    expect(find.textContaining('Unbegrenztes Fangbuch'), findsOneWidget);
+    expect(find.byType(CatchEditScreen), findsNothing);
+    expect(c.read(catchesProvider), hasLength(20));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Fänge gratis: Hinweis kurz vor dem Limit, bestehende Fänge bleiben offen', variant: android, (tester) async {
+    await pumpApp(tester, onboarded(catches: manyCatches(23)));
+    await tester.tap(find.text('Fangbuch').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('23 von 20 Fängen'), findsOneWidget);
+    await tester.tap(find.byType(CatchCard).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Angeln ohne Grenzen'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Fänge gratis: kein Hinweis bei wenigen Fängen', variant: android, (tester) async {
+    await pumpApp(tester, onboarded(catches: manyCatches(14)));
+    await tester.tap(find.text('Fangbuch').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('von 20 Fängen'), findsNothing);
+  });
+
+  testWidgets('Fänge mit Pro: kein Limit und kein Hinweis', variant: android, (tester) async {
+    await pumpApp(tester, onboarded(catches: manyCatches(23)), pro: true);
+    await tester.tap(find.text('Fangbuch').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('von 20 Fängen'), findsNothing);
+    await tester.tap(find.byTooltip('Fang eintragen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Angeln ohne Grenzen'), findsNothing);
+    expect(find.byType(CatchEditScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   test('Gratis-Limit für Gewässer', () {

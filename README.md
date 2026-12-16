@@ -7,7 +7,7 @@ Arbeitstitel „Kescher“ – der Name steht zentral in `lib/core/app_info.dart
 
 | Bereich | Kostenlos | Pro |
 |---|---|---|
-| Fangbuch (unbegrenzt, Fotos, Köder, Methode) | ✓ | ✓ |
+| Fangbuch (Fotos, Köder, Methode) | bis 20 Fänge | unbegrenzt |
 | Gewässer & Spots speichern | bis 10 | unbegrenzt |
 | Automatisch: Wetter, Luftdruck + 3-h-Trend, Wind, Mondphase beim Fang | ✓ | ✓ |
 | **Regel-Ampel beim Eintragen**: Schonzeit, Mindest-/Höchstmaß, Tageslimit, ganzjährig geschützt | Heimat-Bundesland | alle 16 Länder + GPS-Erkennung |
@@ -15,7 +15,7 @@ Arbeitstitel „Kescher“ – der Name steht zentral in `lib/core/app_info.dart
 | Beißprognose (Solunar, Dämmerung, Mond, Luftdruck – jeder Faktor erklärt) | heute | 7 Tage + Luftdruckkurve |
 | Schonzeit-Erinnerungen für Lieblingsarten | ✓ | ✓ |
 | Rekorde, Monatsstatistik, Erfolge, Fischlexikon (80 Arten) | ✓ | ✓ |
-| Datensicherung (JSON) | ✓ | ✓ |
+| Datensicherung als ZIP, mit Fotos (für Gerätewechsel) | ✓ | ✓ |
 | Eigene Gewässerregeln (Vereinsmaß, Entnahmelimit) | – | ✓ |
 | Fangmuster: Uhrzeit, Mond, Luftdruck, Köder, Gewässer | – | ✓ |
 | Dokumente (Fischereischein, Angelkarten) mit Ablauf-Erinnerung | – | ✓ |

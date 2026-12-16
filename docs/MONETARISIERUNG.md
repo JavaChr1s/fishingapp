@@ -10,14 +10,16 @@
 
 Preise und Produkt-IDs stehen nur in `lib/core/app_info.dart` (`ProProducts`).
 
-Gratis sind bis zu 10 gespeicherte Gewässer & Spots (`AppInfo.freeSpotLimit`), Pro hebt das Limit auf.
-Fänge bleiben unbegrenzt. Wer schon mehr Gewässer hat (Pro abgelaufen, Sicherung eingespielt), behält sie.
+Gratis sind bis zu 20 Fänge (`AppInfo.freeCatchLimit`) und 10 Gewässer & Spots (`AppInfo.freeSpotLimit`),
+Pro hebt beide Limits auf. Wer schon mehr hat (Pro abgelaufen, Sicherung eingespielt), behält alles und
+kann es weiter ansehen und bearbeiten, nur Neues anlegen geht dann nicht.
 
 ### Warum so
 
 - **Fishbrain** (Marktführer) wird in Bewertungen vor allem für die Paywall kritisiert: Fangorte
-  und Köderdaten hinter teurem Abo, dazu Datenschutzsorgen beim Teilen von Spots. Kescher macht das
-  Fangbuch komplett kostenlos und speichert alles lokal.
+  und Köderdaten hinter teurem Abo, dazu Datenschutzsorgen beim Teilen von Spots. Kescher lässt das
+  Fangbuch mit allen Funktionen kostenlos ausprobieren (20 Fänge, Entscheidung Chris 16.12.2026) und
+  speichert alles lokal.
 - **Deutsche Apps** (Fishing Plus, AngelStratege, HookBook u. a.) haben entweder Regeln *oder* ein
   Fangbuch – keine verknüpft beides. Genau das ist unser Alleinstellungsmerkmal: Die Warnung kommt
   im Moment des Eintragens („Zurücksetzen! Hecht hat bis 30.04. Schonzeit“).

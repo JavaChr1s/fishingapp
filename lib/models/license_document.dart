@@ -1,3 +1,5 @@
+import 'photo_ref.dart';
+
 enum DocumentType {
   fishingLicense('Fischereischein'),
   levyStamp('Fischereiabgabe'),
@@ -97,7 +99,7 @@ class LicenseDocument {
         issuer: j['issuer'] as String?,
         validFrom: j['validFrom'] == null ? null : DateTime.parse(j['validFrom'] as String),
         validUntil: j['validUntil'] == null ? null : DateTime.parse(j['validUntil'] as String),
-        photoPath: j['photoPath'] as String?,
+        photoPath: j['photoPath'] == null ? null : normalizePhotoRef(j['photoPath'] as String),
         notes: j['notes'] as String?,
         remindDaysBefore: j['remindDaysBefore'] as int? ?? 14,
       );

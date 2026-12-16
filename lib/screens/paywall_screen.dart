@@ -26,6 +26,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   String _selected = ProProducts.yearly;
 
   static const _icons = {
+    ProFeature.catches: Icons.menu_book_rounded,
     ProFeature.allStates: Icons.travel_explore_rounded,
     ProFeature.waterRules: Icons.rule_rounded,
     ProFeature.insights: Icons.insights_rounded,
@@ -90,8 +91,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                       ),
                     const SizedBox(height: 6),
                     Text(
-                      'Immer kostenlos: unbegrenztes Fangbuch mit Fotos, bis zu ${AppInfo.freeSpotLimit} Gewässer, '
-                      'Schonzeiten & Mindestmaße deines Bundeslands, Beißzeit für heute, Erfolge. Keine Werbung – auch nicht in der Gratis-Version.',
+                      'Immer kostenlos: Fangbuch mit Fotos für bis zu ${AppInfo.freeCatchLimit} Fänge und '
+                      '${AppInfo.freeSpotLimit} Gewässer, Schonzeiten & Mindestmaße deines Bundeslands, Beißzeit für heute, '
+                      'Erfolge, Datensicherung. Keine Werbung – auch nicht in der Gratis-Version.',
                       style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                     const SizedBox(height: 20),
