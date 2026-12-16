@@ -6,7 +6,6 @@
 # Secrets (Settings → Secrets and variables → Actions):
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD  (Pflicht)
 #   PONDS_API_TOKEN               Token der Teich-API (wie bei iOS)
-#   GOOGLE_MAPS_ANDROID_KEY       optional, schaltet die Google-Karte ein
 #   PLAY_SERVICE_ACCOUNT_JSON     optional, für den automatischen Upload zu Google Play
 # Variables:
 #   GOOGLE_SERVER_CLIENT_ID       Web-Client-ID für den Google-Drive-Abgleich (docs/SYNC.md)
@@ -85,11 +84,8 @@ jobs:
         env:
           PONDS_API_TOKEN: ${{ secrets.PONDS_API_TOKEN }}
           GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
-          # Gradle liest ORG_GRADLE_PROJECT_* als Projekt-Property (googleMapsKey → AndroidManifest).
-          ORG_GRADLE_PROJECT_googleMapsKey: ${{ secrets.GOOGLE_MAPS_ANDROID_KEY }}
         run: |
           EXTRA=""
-          if [ -n "$ORG_GRADLE_PROJECT_googleMapsKey" ]; then EXTRA="$EXTRA --dart-define=GOOGLE_MAPS=true"; fi
           if [ -n "$GOOGLE_SERVER_CLIENT_ID" ]; then EXTRA="$EXTRA --dart-define=GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID"; fi
           # Versionsname aus pubspec.yaml, versionCode zählt mit jedem Lauf hoch.
           flutter build appbundle --release \

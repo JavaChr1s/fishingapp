@@ -30,17 +30,8 @@
 - [ ] In der Google Cloud Console *Places API (New)* aktivieren, einen Key nur dafür anlegen und im
       Cloudflare-Dashboard beim Worker als Secret `GOOGLE_PLACES_KEY` eintragen. Ohne Key liefert der
       Worker die Teiche aus OpenStreetMap ohne Sterne.
-- [ ] In der Google Cloud Console *Maps SDK for iOS* und *Maps SDK for Android* aktivieren, je einen Key
-      anlegen und auf Bundle-ID bzw. Paketname + SHA-1 beschränken.
-- [ ] iOS: `ios/Flutter/Secrets.xcconfig.example` nach `Secrets.xcconfig` kopieren und den Key eintragen.
-- [ ] Android: Secret `GOOGLE_MAPS_ANDROID_KEY` im Repo (GitHub-Workflow), lokal `googleMapsKey=…` in `~/.gradle/gradle.properties`.
-- [ ] Build mit allen Werten:
-      ```bash
-      flutter build ipa --dart-define=GOOGLE_MAPS=true \
-        --dart-define=PONDS_API_URL=https://kescher-ponds.empty-grass-ee03.workers.dev \
-        --dart-define=PONDS_API_TOKEN=<APP_TOKEN>
-      ```
-      Ohne `GOOGLE_MAPS=true` zeigt die App nur die Liste (keine Karte), ohne `PONDS_API_URL`
+- [x] Keine Google-Karte (EWR-Bedingungen der Google Maps Platform, siehe `docs/ANDROID.md`). Build mit
+      `--dart-define=PONDS_API_URL=… --dart-define=PONDS_API_TOKEN=…`; ohne `PONDS_API_URL` zeigt die App
       einen Hinweis, dass die Teichsuche nicht eingerichtet ist.
 
 ## Bei jeder Regeländerung

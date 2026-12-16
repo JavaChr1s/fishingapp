@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart' as gm;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -47,14 +46,12 @@ class _PondsViewState extends ConsumerState<PondsView> {
   double _minStars = 0;
   PondSort _sort = PondSort.distance;
   GeoPoint? _origin;
-  GeoPoint? _cameraCenter;
-  bool _cameraMoved = false;
   bool _loading = false;
   String? _error;
   PondSearchResult? _result;
-  gm.GoogleMapController? _map;
-
-  bool get _showMap => AppInfo.googleMapsEnabled && !kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android);
+  // Bewusst keine Karte: Nach den EWR-Bedingungen der Google Maps Platform dürfen Places-Inhalte
+  // (Namen, Sterne) nicht zusammen mit einer Karte angezeigt werden, auch nicht mit einer Google-Karte.
+  // Die Route öffnet Apple Karten bzw. Google Maps als eigene App.
 
   @override
   void initState() {
@@ -74,7 +71,6 @@ class _PondsViewState extends ConsumerState<PondsView> {
     setState(() {
       _loading = true;
       _error = null;
-      _cameraMoved = false;
     });
     try {
       final res = await ref
@@ -96,22 +92,13 @@ class _PondsViewState extends ConsumerState<PondsView> {
     if (res == null || r > res.radiusKm) {
       _search(GeoPoint(res?.centerLat ?? _origin!.latitude, res?.centerLng ?? _origin!.longitude), radiusKm: r);
     }
-    _map?.animateCamera(gm.CameraUpdate.newLatLngZoom(_centerLatLng, _zoomFor(r)));
   }
 
-  gm.LatLng get _centerLatLng {
+  GeoPoint get _center {
     final res = _result;
-    if (res != null) return gm.LatLng(res.centerLat, res.centerLng);
-    final GeoPoint o = _origin ?? ref.read(effectivePointProvider);
-    return gm.LatLng(o.latitude, o.longitude);
+    if (res != null) return GeoPoint(res.centerLat, res.centerLng);
+    return _origin ?? ref.read(effectivePointProvider);
   }
-
-  static double _zoomFor(double km) => switch (km) {
-        <= 5 => 12,
-        <= 10 => 11,
-        <= 25 => 9.6,
-        _ => 8.6,
-      };
 
   @override
   Widget build(BuildContext context) {
@@ -122,59 +109,10 @@ class _PondsViewState extends ConsumerState<PondsView> {
     final isPro = ref.watch(isProProvider);
 
     return RefreshIndicator(
-      onRefresh: () => _search(GeoPoint(_centerLatLng.latitude, _centerLatLng.longitude)),
+      onRefresh: () => _search(_center),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
-          if (_showMap) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: SizedBox(
-                height: 280,
-                child: Stack(children: [
-                  gm.GoogleMap(
-                    initialCameraPosition: gm.CameraPosition(target: _centerLatLng, zoom: _zoomFor(_radiusKm)),
-                    myLocationEnabled: ref.read(locationProvider).value != null,
-                    myLocationButtonEnabled: true,
-                    onMapCreated: (c) => _map = c,
-                    onCameraMove: (pos) => _cameraCenter = GeoPoint(pos.target.latitude, pos.target.longitude),
-                    onCameraIdle: () {
-                      final c = _cameraCenter;
-                      if (c == null || res == null) return;
-                      final moved = haversineKm(c.latitude, c.longitude, res.centerLat, res.centerLng) > _radiusKm * 0.3;
-                      if (moved != _cameraMoved) setState(() => _cameraMoved = moved);
-                    },
-                    markers: {
-                      for (final p in ponds)
-                        gm.Marker(
-                          markerId: gm.MarkerId(p.id),
-                          position: gm.LatLng(p.lat, p.lng),
-                          infoWindow: gm.InfoWindow(
-                            title: p.name,
-                            snippet: p.hasRating ? '★ ${p.rating!.toStringAsFixed(1)} (${p.ratingCount}) · ${_km(p.distanceKm)}' : _km(p.distanceKm),
-                            onTap: () => openPond(context, p, isPro: isPro),
-                          ),
-                        ),
-                    },
-                  ),
-                  if (_cameraMoved)
-                    Positioned(
-                      top: 10,
-                      left: 0,
-                      right: 0,
-                      child: Center(
-                        child: FilledButton.icon(
-                          onPressed: () => _search(_cameraCenter!),
-                          icon: const Icon(Icons.search_rounded, size: 18),
-                          label: const Text('In diesem Bereich suchen'),
-                        ),
-                      ),
-                    ),
-                ]),
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
           _FilterRow(
             label: 'Umkreis',
             children: [
