@@ -1,3 +1,4 @@
+import 'photo_ref.dart';
 import 'regulation.dart';
 import 'weather.dart';
 
@@ -148,7 +149,7 @@ class CatchEntry {
         depthM: (j['depthM'] as num?)?.toDouble(),
         waterTempC: (j['waterTempC'] as num?)?.toDouble(),
         notes: j['notes'] as String?,
-        photos: [for (final p in (j['photos'] as List? ?? const [])) p as String],
+        photos: [for (final p in (j['photos'] as List? ?? const [])) normalizePhotoRef(p as String)],
         weather: j['weather'] == null
             ? null
             : WeatherSnapshot.fromJson(Map<String, dynamic>.from(j['weather'] as Map)),

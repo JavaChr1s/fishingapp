@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
@@ -13,6 +13,7 @@ import '../data/species_catalog.dart';
 import '../models/app_data.dart';
 import '../models/federal_state.dart';
 import '../services/export_service.dart';
+import '../services/storage_file_stub.dart' if (dart.io) '../services/storage_file_io.dart' as files;
 import '../state/providers.dart';
 import '../widgets/common.dart';
 import '../widgets/species_picker.dart';
@@ -126,12 +127,13 @@ class SettingsScreen extends ConsumerWidget {
               ListTile(
                 leading: const Icon(Icons.backup_rounded),
                 title: const Text('Datensicherung erstellen'),
-                subtitle: const Text('Alle Fänge, Gewässer und Einstellungen als Datei – kostenlos'),
+                subtitle: const Text('Fänge, Gewässer, Dokumente und Fotos in einer Datei – kostenlos'),
                 onTap: () => _backup(context, ref),
               ),
               ListTile(
                 leading: const Icon(Icons.restore_rounded),
                 title: const Text('Datensicherung wiederherstellen'),
+                subtitle: const Text('Zum Beispiel auf einem neuen Gerät'),
                 onTap: () => _restore(context, ref),
               ),
             ]),
@@ -264,18 +266,48 @@ class SettingsScreen extends ConsumerWidget {
     if (data == null) return;
     final json = ref.read(appRepositoryProvider).exportJson(data);
     final d = ref.read(clockProvider)();
-    final name = '${AppInfo.name}_Backup_${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}.json';
-    await _shareBytes(context, utf8.encode(json), name, 'application/json');
-    if (context.mounted) {
-      showSnack(context, 'Hinweis: Fotos sind nicht in der Sicherung enthalten.');
+    final base = '${AppInfo.name}_Backup_${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    if (kIsWeb) {
+      // Web-Vorschau: kein Dateisystem, deshalb nur die Daten ohne Fotos.
+      await _shareBytes(context, utf8.encode(json), '$base.json', 'application/json');
+      return;
+    }
+    try {
+      final name = '$base.zip';
+      final result = await files.createBackupFile(name, json, [
+        for (final c in data.catches) ...c.photos,
+        for (final doc in data.documents) ?doc.photoPath,
+      ]);
+      await SharePlus.instance.share(ShareParams(
+        files: [XFile(result.path, mimeType: 'application/zip', name: name)],
+        fileNameOverrides: [name],
+        subject: name,
+      ));
+      if (!context.mounted) return;
+      showSnack(
+        context,
+        result.missing > 0
+            ? 'Sicherung mit ${result.photos} Fotos erstellt. ${result.missing} Fotos fehlten auf dem Gerät.'
+            : 'Sicherung mit ${result.photos} ${result.photos == 1 ? 'Foto' : 'Fotos'} erstellt.',
+      );
+    } catch (e) {
+      if (context.mounted) showSnack(context, 'Sicherung nicht möglich: $e');
     }
   }
 
   static Future<void> _restore(BuildContext context, WidgetRef ref) async {
     try {
-      final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['json']);
+      final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['zip', 'json']);
       if (file == null) return;
-      final text = utf8.decode(await file.readAsBytes());
+      // Neue Sicherungen sind ZIP-Dateien mit Fotos, ältere reine JSON-Dateien.
+      String? zipPath;
+      final String text;
+      if (file.name.toLowerCase().endsWith('.zip')) {
+        zipPath = file.path ?? await files.writeExportFile('restore.zip', await file.readAsBytes());
+        text = await files.readBackupJson(zipPath);
+      } else {
+        text = utf8.decode(await file.readAsBytes());
+      }
       final data = ref.read(appRepositoryProvider).importJson(text);
       if (!context.mounted) return;
       final ok = await showDialog<bool>(
@@ -291,8 +323,16 @@ class SettingsScreen extends ConsumerWidget {
         ),
       );
       if (ok == true) {
+        final photos = zipPath == null ? null : await files.restoreBackupPhotos(zipPath);
         await ref.read(appDataProvider.notifier).replaceAll(data);
-        if (context.mounted) showSnack(context, 'Sicherung wiederhergestellt.');
+        if (context.mounted) {
+          showSnack(
+            context,
+            photos == null
+                ? 'Sicherung wiederhergestellt. Diese ältere Sicherung enthält keine Fotos.'
+                : 'Sicherung mit $photos ${photos == 1 ? 'Foto' : 'Fotos'} wiederhergestellt.',
+          );
+        }
       }
     } catch (e) {
       if (context.mounted) showSnack(context, 'Die Datei ist keine gültige ${AppInfo.name}-Sicherung.');

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/app_info.dart';
 import '../core/format.dart';
 import '../core/theme.dart';
 import '../data/species_catalog.dart';
@@ -23,6 +24,7 @@ import '../widgets/common.dart';
 import '../widgets/fish_icon.dart';
 import '../widgets/photo_image.dart';
 import '../widgets/species_picker.dart';
+import 'paywall_screen.dart';
 import 'spot_edit_screen.dart';
 
 class CatchEditScreen extends ConsumerStatefulWidget {
@@ -30,11 +32,26 @@ class CatchEditScreen extends ConsumerStatefulWidget {
   final CatchEntry? existing;
   final String? presetSpecies;
 
-  static Future<void> open(BuildContext context, {CatchEntry? existing, String? presetSpecies}) =>
-      Navigator.of(context).push(MaterialPageRoute(
-        fullscreenDialog: existing == null,
-        builder: (_) => CatchEditScreen(existing: existing, presetSpecies: presetSpecies),
-      ));
+  /// Neue Fänge sind in der Gratis-Version auf [AppInfo.freeCatchLimit]
+  /// begrenzt: ist das Limit erreicht, öffnet sich stattdessen die Pro-Seite.
+  static Future<void> open(BuildContext context, {CatchEntry? existing, String? presetSpecies}) async {
+    if (existing == null) {
+      final container = ProviderScope.containerOf(context, listen: false);
+      bool allowed() => AppInfo.canAddCatch(
+            isPro: container.read(isProProvider),
+            count: container.read(catchesProvider).length,
+          );
+      if (!allowed()) {
+        await PaywallScreen.open(context, highlight: ProFeature.catches);
+        // Wurde Pro gerade gekauft, geht es direkt mit dem neuen Fang weiter.
+        if (!context.mounted || !allowed()) return;
+      }
+    }
+    await Navigator.of(context).push(MaterialPageRoute(
+      fullscreenDialog: existing == null,
+      builder: (_) => CatchEditScreen(existing: existing, presetSpecies: presetSpecies),
+    ));
+  }
 
   @override
   ConsumerState<CatchEditScreen> createState() => _CatchEditScreenState();
