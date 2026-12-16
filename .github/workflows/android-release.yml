@@ -50,7 +50,8 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          # JDK 21: Android-Lint (AGP 9) nutzt List.removeLast() und stürzt unter JDK 17 ab.
+          java-version: "21"
           cache: gradle
 
       - uses: subosito/flutter-action@v2

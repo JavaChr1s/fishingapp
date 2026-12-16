@@ -54,6 +54,13 @@ android {
         }
     }
 
+    lint {
+        // Lint läuft nicht beim Release-Build mit: Er analysiert dabei auch alle Plugins und ist
+        // dort schon abgestürzt (google_maps_flutter_android, Lauf 2 von android-release.yml).
+        // Flutter-Code prüft `flutter analyze` in der CI.
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(if (hasUploadKey) "upload" else "debug")
