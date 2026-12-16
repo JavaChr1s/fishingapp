@@ -55,7 +55,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
     final features = [
       if (widget.highlight != null) widget.highlight!,
-      ...ProFeature.values.where((f) => f != widget.highlight),
+      ...ProFeature.values.where((f) => f != widget.highlight && _availableHere(f)),
     ];
 
     return Scaffold(
@@ -168,6 +168,10 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     return null;
   }
 }
+
+/// Die Fischerkennung braucht Apple Intelligence und wird nur auf iPhone/iPad angeboten.
+bool _availableHere(ProFeature f) =>
+    f != ProFeature.fishId || (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
 
 class _Header extends StatelessWidget {
   const _Header({required this.isPro, required this.expiresAt});
