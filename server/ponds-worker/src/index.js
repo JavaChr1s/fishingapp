@@ -18,7 +18,8 @@
  *  - Entdecken (Text Search Pro, 5.000 frei/Monat): nur wenn für eine Kachel
  *    noch keine Google-IDs im Cache sind. Budget DISCOVERY_BUDGET.
  *  - Sterne (Text Search Enterprise, 1.000 frei/Monat): nur für Pro (ratings=1).
- *    Budget MONTHLY_GOOGLE_BUDGET, dazu DEVICE_DAILY_LIMIT je Gerät und Tag.
+ *    Budget MONTHLY_GOOGLE_BUDGET (einzelne Monate abweichend über
+ *    MONTHLY_GOOGLE_BUDGET_BY_MONTH), dazu DEVICE_DAILY_LIMIT je Gerät und Tag.
  *  Ist ein Budget erschöpft, kommen weiter alle gecachten Teiche zurück.
  *
  * Bindings/Secrets (siehe wrangler.toml und README.md):
@@ -363,18 +364,33 @@ function describeError(e) {
 }
 
 /**
+ * Sterne-Budget für den Monat [month] ('YYYY-MM'). MONTHLY_GOOGLE_BUDGET_BY_MONTH
+ * setzt für einzelne Monate einen eigenen Wert, z. B. '2027-01=3000,2027-02=3000'.
+ * Alle anderen Monate nutzen MONTHLY_GOOGLE_BUDGET. Unlesbare Einträge werden
+ * übergangen, damit ein Tippfehler das Budget nicht öffnet.
+ */
+export function monthlyBudget(env, month) {
+  const base = num(env.MONTHLY_GOOGLE_BUDGET, DEFAULTS.MONTHLY_GOOGLE_BUDGET);
+  for (const part of String(env.MONTHLY_GOOGLE_BUDGET_BY_MONTH || '').split(',')) {
+    const m = /^\s*(\d{4}-\d{2})\s*=\s*(\d+)\s*$/.exec(part);
+    if (m && m[1] === month) return Number(m[2]);
+  }
+  return base;
+}
+
+/**
  * Zählt einen Google-Abruf gegen das Monatsbudget der Art [kind]
  * ('ent' = Sterne, 'disc' = Entdecken) und das Gerätebudget.
  */
 export async function takeBudget(env, device, now = new Date(), kind = 'ent') {
   const kv = env.PONDS_KV;
+  const month = now.toISOString().slice(0, 7);
   const monthly =
     kind === 'disc'
       ? num(env.DISCOVERY_BUDGET, DEFAULTS.DISCOVERY_BUDGET)
-      : num(env.MONTHLY_GOOGLE_BUDGET, DEFAULTS.MONTHLY_GOOGLE_BUDGET);
+      : monthlyBudget(env, month);
   const daily = num(env.DEVICE_DAILY_LIMIT, DEFAULTS.DEVICE_DAILY_LIMIT);
   if (!kv) return { ok: false, reason: 'budget', left: 0 };
-  const month = now.toISOString().slice(0, 7);
   const day = now.toISOString().slice(0, 10);
   const mKey = `budget:${kind}:${month}`;
   const dKey = `device:${day}:${await sha256(device)}`;
