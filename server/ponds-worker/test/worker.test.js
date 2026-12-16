@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { mergeLive, mergeCached, nameSimilar, parseOverpass, takeBudget, osmCellKey, haversineKm, isPond, overpassQuery } from '../src/index.js';
+import worker, { mergeLive, mergeCached, nameSimilar, parseOverpass, takeBudget, monthlyBudget, osmCellKey, haversineKm, isPond, overpassQuery } from '../src/index.js';
 
 class MemKV {
   constructor() { this.m = new Map(); this.puts = []; }
@@ -212,4 +212,27 @@ test('one pond mapped twice (water and restaurant) appears once', () => {
     { type: 'node', id: 12, lat: 51.6, lon: 7.3, tags: { name: 'Forellenhof Kiefer', amenity: 'restaurant' } },
   ] };
   assert.equal(parseOverpass(twice).length, 2);
+});
+
+test('monthly budget can differ for single months', async () => {
+  const e = { MONTHLY_GOOGLE_BUDGET: '950', MONTHLY_GOOGLE_BUDGET_BY_MONTH: '2027-01=3000, 2027-02=3000' };
+  assert.equal(monthlyBudget(e, '2026-12'), 950);
+  assert.equal(monthlyBudget(e, '2027-01'), 3000);
+  assert.equal(monthlyBudget(e, '2027-02'), 3000);
+  assert.equal(monthlyBudget(e, '2027-03'), 950);
+  assert.equal(monthlyBudget({}, '2027-01'), 950, 'ohne Angabe gilt der Standard');
+  // Tippfehler öffnen das Budget nicht.
+  assert.equal(monthlyBudget({ MONTHLY_GOOGLE_BUDGET_BY_MONTH: '2027-01=viel,27-01=9999,2027-01:5000' }, '2027-01'), 950);
+
+  // Im Januar zählt der Worker bis 3.000, im März ist bei 950 Schluss.
+  const kv = new MemKV();
+  const env = { PONDS_KV: kv, ...e, DEVICE_DAILY_LIMIT: '100000' };
+  kv.m.set('budget:ent:2027-01', '2999');
+  kv.m.set('budget:ent:2027-03', '950');
+  assert.equal((await takeBudget(env, 'a', new Date('2027-01-20T10:00:00Z'))).ok, true);
+  assert.equal((await takeBudget(env, 'a', new Date('2027-01-20T10:00:01Z'))).reason, 'budget');
+  assert.equal((await takeBudget(env, 'a', new Date('2027-03-02T10:00:00Z'))).reason, 'budget');
+  // Das Entdecken-Budget bleibt davon unberührt.
+  kv.m.set('budget:disc:2027-01', '4500');
+  assert.equal((await takeBudget(env, 'a', new Date('2027-01-20T10:00:02Z'), 'disc')).reason, 'budget');
 });

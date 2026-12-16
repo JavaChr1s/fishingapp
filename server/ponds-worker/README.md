@@ -31,6 +31,7 @@ App-Store-Belege). Bis dahin begrenzen Gerätelimit und Monatsbudgets die Kosten
 | Variable | Standard | Wirkung |
 |---|---|---|
 | `MONTHLY_GOOGLE_BUDGET` | 950 | Sterne-Abrufe (Enterprise) pro Kalendermonat, 1.000 sind frei |
+| `MONTHLY_GOOGLE_BUDGET_BY_MONTH` | leer | Abweichendes Sterne-Budget für einzelne Monate, z. B. `2027-01=3000,2027-02=3000` |
 | `DISCOVERY_BUDGET` | 4500 | Entdecken-Abrufe (Pro-SKU) pro Kalendermonat, 5.000 sind frei |
 | `DEVICE_DAILY_LIMIT` | 15 | Google-Abrufe pro Gerät und Tag |
 | `MAX_RADIUS_KM` | 50 | Größter Suchradius |

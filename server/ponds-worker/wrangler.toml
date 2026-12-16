@@ -11,6 +11,10 @@ id = "f03fb20fad014a97ba45b688185bee91"
 [vars]
 # Sterne-Abrufe (Text Search Enterprise) pro Monat, 1.000 sind frei.
 MONTHLY_GOOGLE_BUDGET = "950"
+# Abweichendes Sterne-Budget für einzelne Monate. Januar und Februar 2027
+# liegen im kostenlosen Google-Testzeitraum (endet 16.03.2027); die Abrufe über
+# dem Freikontingent gehen dort vom Startguthaben ab, nicht vom Konto.
+MONTHLY_GOOGLE_BUDGET_BY_MONTH = "2027-01=3000,2027-02=3000"
 # Entdecken-Abrufe (Text Search Pro) pro Monat, 5.000 sind frei.
 DISCOVERY_BUDGET = "4500"
 # Google-Abrufe pro Gerät und Tag.
