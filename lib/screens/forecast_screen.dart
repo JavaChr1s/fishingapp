@@ -5,11 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_info.dart';
 import '../core/format.dart';
 import '../core/theme.dart';
+import '../data/bite_profiles.dart';
+import '../data/species_catalog.dart';
 import '../models/weather.dart';
 import '../services/astro.dart';
 import '../services/bite_forecast.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
+import '../widgets/fish_icon.dart';
+import '../widgets/species_picker.dart';
 import 'paywall_screen.dart';
 
 /// Beißprognose: Stundenverlauf, erklärte Faktoren, 7-Tage-Ausblick und Luftdruckkurve.
@@ -27,13 +31,51 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
   int _dayOffset = 0;
   int? _selectedHour;
 
+  /// Gewählte Fischart (Pro) oder `null` für die allgemeine Prognose.
+  String? _speciesId;
+  final List<String> _extraSpecies = [];
+
+  BiteForecast _forecastFor(DateTime day) => _speciesId == null
+      ? ref.watch(biteForecastProvider(day))
+      : ref.watch(speciesBiteForecastProvider((day, _speciesId!)));
+
+  Future<void> _selectSpecies(String? id, bool isPro) async {
+    if (id != null && !isPro) {
+      await PaywallScreen.open(context, highlight: ProFeature.forecast);
+      if (!mounted || !ref.read(isProProvider)) return;
+    }
+    setState(() {
+      _speciesId = id;
+      _selectedHour = null;
+    });
+  }
+
+  Future<void> _pickOtherSpecies(bool isPro) async {
+    if (!isPro) return PaywallScreen.open(context, highlight: ProFeature.forecast);
+    final recent = ref.read(catchesProvider).map((c) => c.speciesId).toList();
+    final id = await pickSpecies(context, recent: recent);
+    if (id == null || !mounted) return;
+    if (biteProfileFor(id) == null) {
+      showSnack(context, 'Für ${findSpecies(id)?.name ?? 'diese Art'} gibt es keine eigene Prognose (geschützt oder kaum beangelt).');
+      return;
+    }
+    setState(() {
+      if (!_extraSpecies.contains(id)) _extraSpecies.add(id);
+    });
+    await _selectSpecies(id, isPro);
+  }
+
   @override
   Widget build(BuildContext context) {
     final now = ref.watch(clockProvider)();
     final today = DateTime(now.year, now.month, now.day);
     final isPro = ref.watch(isProProvider);
     final day = today.add(Duration(days: _dayOffset));
-    final forecast = ref.watch(biteForecastProvider(day));
+    final forecast = _forecastFor(day);
+    final favorites = [
+      ...ref.watch(settingsProvider).favoriteSpecies,
+      ..._extraSpecies,
+    ].where((id) => biteProfileFor(id) != null).toSet().toList();
     final weather = ref.watch(weatherForecastProvider).value;
     final theme = Theme.of(context);
     final hour = _selectedHour ??
@@ -53,7 +95,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, i) {
                 final d = today.add(Duration(days: i));
-                final f = ref.watch(biteForecastProvider(d));
+                final f = _forecastFor(d);
                 final locked = i > 0 && !isPro;
                 final sel = i == _dayOffset;
                 return InkWell(
@@ -99,7 +141,41 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
               },
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                ChoiceChip(
+                  label: const Text('Alle Fische'),
+                  selected: _speciesId == null,
+                  onSelected: (_) => _selectSpecies(null, isPro),
+                ),
+                for (final id in favorites)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: ChoiceChip(
+                      avatar: isPro ? FishIcon(speciesId: id, size: 18) : const Icon(Icons.lock_rounded, size: 16),
+                      label: Text(isPro
+                          ? '${findSpecies(id)?.name ?? id} ${ref.watch(speciesBiteForecastProvider((day, id))).dayScore}'
+                          : findSpecies(id)?.name ?? id),
+                      selected: _speciesId == id,
+                      onSelected: (_) => _selectSpecies(id, isPro),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: ActionChip(
+                    avatar: Icon(isPro ? Icons.add_rounded : Icons.lock_rounded, size: 18),
+                    label: const Text('Andere Art'),
+                    onPressed: () => _pickOtherSpecies(isPro),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,7 +186,11 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(Fmt.dayLong(day), style: theme.textTheme.titleMedium),
+                          Text(
+                              forecast.species == null
+                                  ? Fmt.dayLong(day)
+                                  : '${forecast.species!.name} · ${Fmt.dayLong(day)}',
+                              style: theme.textTheme.titleMedium),
                           Text('${BiteForecast.rating(forecast.dayScore)} · Tageswert ${forecast.dayScore}',
                               style: theme.textTheme.bodyMedium?.copyWith(color: _scoreColor(forecast.dayScore))),
                         ],
@@ -172,8 +252,12 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                 for (final f in selected.factors) _FactorRow(label: f.label, points: f.points),
                 const SizedBox(height: 8),
                 Text(
-                  'Der Beißindex ist eine Faustregel aus Solunar-Theorie, Dämmerung, Mondphase und Wetter. '
-                  'Deine eigenen Fangdaten (Statistik) zeigen dir, was an deinem Gewässer wirklich zählt.',
+                  forecast.species == null
+                      ? 'Der Beißindex ist eine Faustregel aus Solunar-Theorie, Dämmerung, Mondphase und Wetter. '
+                          'Deine eigenen Fangdaten (Statistik) zeigen dir, was an deinem Gewässer wirklich zählt.'
+                      : 'Für ${forecast.species!.name} zählen zusätzlich Saison, Tageszeit, Licht und Temperatur '
+                          '(Lufttemperatur als Näherung fürs Wasser). Ab fünf eigenen Fängen dieser Art fließen '
+                          'deine Fangzeiten mit ein. Schonzeiten und Mindestmaße prüft die App getrennt.',
                   style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
               ],

@@ -1,2 +1,5 @@
 #include "Generated.xcconfig"
 #include? "Secrets.xcconfig"
+
+// Fischerkennung nutzt FoundationModels (ab iOS 26/27). Schwach linken, damit die App auf älterem iOS startet.
+OTHER_LDFLAGS = $(inherited) -weak_framework FoundationModels
