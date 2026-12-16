@@ -13,6 +13,7 @@ import '../data/species_catalog.dart';
 import '../models/app_data.dart';
 import '../models/federal_state.dart';
 import '../services/export_service.dart';
+import '../services/review_access.dart';
 import '../services/storage_file_stub.dart' if (dart.io) '../services/storage_file_io.dart' as files;
 import '../state/providers.dart';
 import '../widgets/common.dart';
@@ -184,6 +185,13 @@ class SettingsScreen extends ConsumerWidget {
                 title: Text('Datenquellen'),
                 subtitle: Text('Wetter: Deutscher Wetterdienst via Bright Sky · Karte: © OpenStreetMap-Mitwirkende'),
               ),
+              if (ReviewAccess.offered && !ref.watch(isProProvider))
+                ListTile(
+                  leading: const Icon(Icons.vpn_key_rounded),
+                  title: const Text('Zugangscode einlösen'),
+                  subtitle: const Text('Für App-Prüfer und Tester'),
+                  onTap: () => _redeemReviewCode(context, ref),
+                ),
               ListTile(
                 leading: const Icon(Icons.image_rounded),
                 title: const Text('Bildnachweise'),
@@ -205,6 +213,14 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  static Future<void> _redeemReviewCode(BuildContext context, WidgetRef ref) async {
+    final code = await _textDialog(context, 'Zugangscode einlösen', '');
+    if (code == null || code.trim().isEmpty || !context.mounted) return;
+    final ok = await ref.read(premiumProvider.notifier).redeemReviewCode(code);
+    if (!context.mounted) return;
+    showSnack(context, ok ? 'Pro ist auf diesem Gerät freigeschaltet.' : 'Dieser Code ist nicht gültig.');
   }
 
   static Future<String?> _textDialog(BuildContext context, String title, String initial) {
