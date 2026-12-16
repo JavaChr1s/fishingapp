@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -142,6 +143,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             bottom: 0,
             child: _BottomBar(
               isPro: premium.isPro,
+              activeProductId: premium.activeProductId,
               busy: premium.busy,
               selected: _selected,
               onBuy: () => ref.read(premiumProvider.notifier).buy(_selected),
@@ -281,8 +283,16 @@ class _PlanTile extends StatelessWidget {
 }
 
 class _BottomBar extends StatelessWidget {
-  const _BottomBar({required this.isPro, required this.busy, required this.selected, required this.onBuy, required this.onRestore});
+  const _BottomBar({
+    required this.isPro,
+    required this.busy,
+    required this.selected,
+    required this.onBuy,
+    required this.onRestore,
+    this.activeProductId,
+  });
   final bool isPro;
+  final String? activeProductId;
   final bool busy;
   final String selected;
   final VoidCallback onBuy;
@@ -333,7 +343,19 @@ class _BottomBar extends StatelessWidget {
                 alignment: WrapAlignment.center,
                 children: [
                   TextButton(onPressed: busy ? null : onRestore, child: const Text('Käufe wiederherstellen')),
-                  TextButton(onPressed: () => launchUrl(Uri.parse(AppInfo.termsUrl)), child: const Text('AGB')),
+                  if (isPro &&
+                      !kIsWeb &&
+                      defaultTargetPlatform == TargetPlatform.android &&
+                      activeProductId != null &&
+                      activeProductId != ProProducts.lifetime)
+                    TextButton(
+                      onPressed: () => launchUrl(AppInfo.playSubscriptionUrl(activeProductId!), mode: LaunchMode.externalApplication),
+                      child: const Text('Abo verwalten'),
+                    ),
+                  TextButton(
+                    onPressed: () => launchUrl(Uri.parse(AppInfo.termsUrlFor(defaultTargetPlatform))),
+                    child: const Text('AGB'),
+                  ),
                   TextButton(onPressed: () => launchUrl(Uri.parse(AppInfo.privacyUrl)), child: const Text('Datenschutz')),
                 ],
               ),

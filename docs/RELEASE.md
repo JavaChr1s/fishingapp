@@ -19,7 +19,7 @@
 - [ ] Optional: RevenueCat anbinden (siehe `docs/MONETARISIERUNG.md`).
 - [ ] Kartenkacheln: Für größere Nutzerzahlen einen eigenen Tile-Anbieter nutzen
       (z. B. MapTiler, Stadia) – die OSM-Server sind nicht für App-Traffic gedacht.
-- [ ] Android: Release-Signatur einrichten (`android/app/build.gradle.kts`).
+- [ ] Android: Upload-Schlüssel erzeugen und Secrets eintragen, Build über GitHub Actions: `docs/ANDROID.md`.
 - [ ] Small Business Program bei Apple und Google beantragen (15 % statt 30 %).
 
 ### Forellenhöfe (Google-Karte + Teich-API)
@@ -33,7 +33,7 @@
 - [ ] In der Google Cloud Console *Maps SDK for iOS* und *Maps SDK for Android* aktivieren, je einen Key
       anlegen und auf Bundle-ID bzw. Paketname + SHA-1 beschränken.
 - [ ] iOS: `ios/Flutter/Secrets.xcconfig.example` nach `Secrets.xcconfig` kopieren und den Key eintragen.
-- [ ] Android: in `~/.gradle/gradle.properties` oder `android/local.properties` `googleMapsKey=…` setzen.
+- [ ] Android: Secret `GOOGLE_MAPS_ANDROID_KEY` im Repo (GitHub-Workflow), lokal `googleMapsKey=…` in `~/.gradle/gradle.properties`.
 - [ ] Build mit allen Werten:
       ```bash
       flutter build ipa --dart-define=GOOGLE_MAPS=true \
