@@ -68,8 +68,8 @@ Der Upload zu TestFlight klappt schon jetzt. Für die Veröffentlichung im App S
 - In-App-Käufe in App Store Connect anlegen: `fangfuchs_pro_monthly`, `fangfuchs_pro_yearly`
   (7 Tage Probezeit), `fangfuchs_pro_lifetime`. Dafür müssen unter „Geschäftliches“ der Vertrag für
   kostenpflichtige Apps, Bank- und Steuerdaten hinterlegt sein.
-- Datenschutz-URL für App Store Connect: `https://jung-christopher.de/fangfuchs/datenschutz/`,
-  Support-URL: `https://jung-christopher.de/fangfuchs/support/` (beides steht auch in `AppInfo`).
+- Datenschutz-URL für App Store Connect: `https://jung-christopher.empty-grass-ee03.workers.dev/fangfuchs/datenschutz/`,
+  Support-URL: `https://jung-christopher.empty-grass-ee03.workers.dev/fangfuchs/support/` (beides steht auch in `AppInfo`).
 - Angaben zum Datenschutz („App Privacy“), Altersfreigabe, Beschreibung, Screenshots
   (iPhone 6,9 Zoll, und iPad 13 Zoll, solange die App auch für iPad gebaut wird).
 - Restliche Punkte aus `docs/RELEASE.md` (Regeldaten prüfen, Markenrecherche zum Namen).
