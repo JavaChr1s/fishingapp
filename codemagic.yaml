@@ -4,7 +4,7 @@
 # Was in Codemagic (nicht hier) hinterlegt sein muss:
 #   - App-Store-Connect-API-Key mit dem Namen aus `integrations.app_store_connect`
 #   - Zertifikat (Apple Distribution) und App-Store-Profil für die Bundle-ID
-#   - Variablengruppe "kescher" mit PONDS_API_TOKEN (geheim),
+#   - Variablengruppe "fangfuchs" mit PONDS_API_TOKEN (geheim),
 #     optional GOOGLE_MAPS_IOS_KEY (geheim) für die Google-Karte
 workflows:
   ios-testflight:
@@ -12,15 +12,15 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 45
     integrations:
-      app_store_connect: kescher-asc
+      app_store_connect: fangfuchs-asc
     environment:
       flutter: 3.50.3
       xcode: latest
       groups:
-        - kescher
+        - fangfuchs
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: de.kescher
+        bundle_identifier: de.fangfuchs
       vars:
         PONDS_API_URL: https://kescher-ponds.empty-grass-ee03.workers.dev
     triggering:
@@ -37,7 +37,7 @@ workflows:
         script: flutter pub get
       - name: IPA bauen
         script: |
-          # Google-Karte nur einschalten, wenn in der Gruppe "kescher" ein Key liegt.
+          # Google-Karte nur einschalten, wenn in der Gruppe "fangfuchs" ein Key liegt.
           MAPS_DEFINE=""
           if [ -n "$GOOGLE_MAPS_IOS_KEY" ]; then
             echo "GOOGLE_MAPS_IOS_KEY = $GOOGLE_MAPS_IOS_KEY" > ios/Flutter/Secrets.xcconfig

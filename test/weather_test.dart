@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:kescher/services/weather_service.dart';
+import 'package:fangfuchs/services/weather_service.dart';
 
 String brightSky(List<double> pressures, {DateTime? start}) {
   final s = start ?? DateTime.utc(2026, 12, 15, 6);

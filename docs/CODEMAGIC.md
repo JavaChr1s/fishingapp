@@ -4,19 +4,22 @@ Im Repo ist alles vorbereitet: `codemagic.yaml` baut die iOS-App, signiert sie u
 TestFlight hoch. Was fehlt, sind Konten und Schlüssel. Die kann nur der Inhaber des Apple-Kontos
 anlegen. Reihenfolge einhalten, jeder Schritt braucht den vorigen.
 
-Bundle-ID der App: **`de.kescher`**
+Bundle-ID der App: **`de.fangfuchs`**
+
+Stand 16.12.2026: Der Ablauf ist nach der Codemagic-Dokumentation geschrieben, aber noch nie gelaufen.
+Beim ersten Build ist mit Nacharbeit zu rechnen. Das Build-Protokoll zeigt dann, woran es liegt.
 
 ## 1. Apple (einmalig)
 
 1. **Apple Developer Program** beitreten (99 USD im Jahr): <https://developer.apple.com/programs/enroll/>.
    Die Freischaltung kann ein bis zwei Tage dauern.
 2. **Bundle-ID registrieren:** <https://developer.apple.com/account/resources/identifiers/list>,
-   Plus, „App IDs“, „App“. Description `Kescher`, Bundle ID „Explicit“ `de.kescher`.
+   Plus, „App IDs“, „App“. Description `Fangfuchs`, Bundle ID „Explicit“ `de.fangfuchs`.
    Bei den Capabilities nichts ankreuzen (In-App-Käufe sind immer aktiv).
    Meldet Apple, dass die ID vergeben ist: Bescheid geben, dann wird sie im Repo geändert.
 3. **App anlegen:** <https://appstoreconnect.apple.com/apps>, Plus, „Neue App“. Plattform iOS,
-   Name `Kescher` (muss im App Store frei sein, sonst z. B. „Kescher – Fangbuch“), Sprache Deutsch,
-   Bundle-ID `de.kescher` auswählen, SKU frei wählbar (z. B. `kescher-ios`).
+   Name `Fangfuchs` (muss im App Store frei sein; lehnt Apple ihn ab, Bescheid geben), Sprache Deutsch,
+   Bundle-ID `de.fangfuchs` auswählen, SKU frei wählbar (z. B. `fangfuchs-ios`).
 4. **API-Key für Codemagic:** App Store Connect, „Benutzer und Zugriff“, Reiter „Integrationen“,
    „App Store Connect API“, Plus. Name `Codemagic`, Zugriff **App Manager**.
    Die `.p8`-Datei herunterladen (geht nur einmal) und **Issuer ID** und **Key ID** notieren.
@@ -29,18 +32,18 @@ Bundle-ID der App: **`de.kescher`**
    (Stand 12/2026, Mac mini M2). Ein Build dauert grob 10 bis 15 Minuten.
 2. „Add application“, Repository `fishingapp` wählen, als Projekttyp „Flutter App“ wählen. Codemagic erkennt die `codemagic.yaml` im Repo von selbst.
 3. **API-Key hinterlegen:** Team- bzw. Kontoeinstellungen, „Integrations“, „Developer Portal“,
-   „Manage keys“, „Add key“. Name genau **`kescher-asc`** (so heißt er in `codemagic.yaml`),
+   „Manage keys“, „Add key“. Name genau **`fangfuchs-asc`** (so heißt er in `codemagic.yaml`),
    dazu Issuer ID, Key ID und die `.p8`-Datei.
 4. **Signatur:** Einstellungen, „codemagic.yaml settings“, „Code signing identities“.
-   - „iOS certificates“, „Generate certificate“: Typ **Apple Distribution**, Key `kescher-asc`,
-     Referenzname z. B. `kescher-dist`. Das angebotene Zertifikat herunterladen und sicher aufbewahren.
-   - „iOS provisioning profiles“, „Fetch profiles“: das Profil vom Typ **App Store** für `de.kescher`
-     auswählen und laden, Referenzname z. B. `kescher-appstore`.
+   - „iOS certificates“, „Generate certificate“: Typ **Apple Distribution**, Key `fangfuchs-asc`,
+     Referenzname z. B. `fangfuchs-dist`. Das angebotene Zertifikat herunterladen und sicher aufbewahren.
+   - „iOS provisioning profiles“, „Fetch profiles“: das Profil vom Typ **App Store** für `de.fangfuchs`
+     auswählen und laden, Referenzname z. B. `fangfuchs-appstore`.
      Erscheint keines: unter <https://developer.apple.com/account/resources/profiles/list> ein Profil
-     „App Store Connect“ für `de.kescher` mit dem neuen Zertifikat anlegen, dann erneut „Fetch profiles“.
-5. **Variablen:** In der App in Codemagic, Reiter „Environment variables“. Gruppe **`kescher`** anlegen:
+     „App Store Connect“ für `de.fangfuchs` mit dem neuen Zertifikat anlegen, dann erneut „Fetch profiles“.
+5. **Variablen:** In der App in Codemagic, Reiter „Environment variables“. Gruppe **`fangfuchs`** anlegen:
    - `PONDS_API_TOKEN` = das App-Token des Teich-Workers, „Secret“ angehakt.
-   - Später optional `GOOGLE_MAPS_IOS_KEY` = Maps-SDK-Key für iOS (beschränkt auf `de.kescher`), „Secret“.
+   - Später optional `GOOGLE_MAPS_IOS_KEY` = Maps-SDK-Key für iOS (beschränkt auf `de.fangfuchs`), „Secret“.
      Ohne diesen Key baut die App ohne Google-Karte, die Liste der Forellenhöfe funktioniert trotzdem.
 
 ## 3. Bauen
@@ -55,8 +58,8 @@ Bundle-ID der App: **`de.kescher`**
 
 Der Upload zu TestFlight klappt schon jetzt. Für die Veröffentlichung im App Store fehlen noch:
 
-- In-App-Käufe in App Store Connect anlegen: `kescher_pro_monthly`, `kescher_pro_yearly`
-  (7 Tage Probezeit), `kescher_pro_lifetime`. Dafür müssen unter „Geschäftliches“ der Vertrag für
+- In-App-Käufe in App Store Connect anlegen: `fangfuchs_pro_monthly`, `fangfuchs_pro_yearly`
+  (7 Tage Probezeit), `fangfuchs_pro_lifetime`. Dafür müssen unter „Geschäftliches“ der Vertrag für
   kostenpflichtige Apps, Bank- und Steuerdaten hinterlegt sein.
 - Datenschutzerklärung veröffentlichen und `AppInfo.privacyUrl` sowie `AppInfo.supportEmail` eintragen.
 - Angaben zum Datenschutz („App Privacy“), Altersfreigabe, Beschreibung, Screenshots
@@ -67,6 +70,6 @@ Der Upload zu TestFlight klappt schon jetzt. Für die Veröffentlichung im App S
 
 - „No matching profiles found“: Bundle-ID im Profil und in `codemagic.yaml` vergleichen, Profil muss
   vom Typ App Store sein und das hinterlegte Zertifikat enthalten.
-- „Group kescher not found“: Schritt 2.5 fehlt.
-- „Authentication credentials are missing or invalid“: API-Key-Name ist nicht `kescher-asc` oder der
+- „Group fangfuchs not found“: Schritt 2.5 fehlt.
+- „Authentication credentials are missing or invalid“: API-Key-Name ist nicht `fangfuchs-asc` oder der
   Key hat nicht die Rolle App Manager.

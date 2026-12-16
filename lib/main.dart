@@ -13,7 +13,7 @@ Future<void> main() async {
     ProviderScope(
       // Netzwerkfehler (z. B. offline am Wasser) nicht endlos wiederholen.
       retry: (count, error) => null,
-      child: const KescherApp(),
+      child: const FangfuchsApp(),
     ),
   );
 }

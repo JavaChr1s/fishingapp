@@ -11,8 +11,8 @@ import 'screens/onboarding_screen.dart';
 import 'screens/rules_screen.dart';
 import 'state/providers.dart';
 
-class KescherApp extends ConsumerWidget {
-  const KescherApp({super.key});
+class FangfuchsApp extends ConsumerWidget {
+  const FangfuchsApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

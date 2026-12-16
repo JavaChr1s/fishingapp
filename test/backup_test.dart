@@ -3,12 +3,12 @@ import 'dart:io';
 
 import 'package:archive/archive_io.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kescher/models/app_data.dart';
-import 'package:kescher/models/catch_entry.dart';
-import 'package:kescher/models/license_document.dart';
-import 'package:kescher/models/photo_ref.dart';
-import 'package:kescher/services/storage.dart';
-import 'package:kescher/services/storage_file_io.dart';
+import 'package:fangfuchs/models/app_data.dart';
+import 'package:fangfuchs/models/catch_entry.dart';
+import 'package:fangfuchs/models/license_document.dart';
+import 'package:fangfuchs/models/photo_ref.dart';
+import 'package:fangfuchs/services/storage.dart';
+import 'package:fangfuchs/services/storage_file_io.dart';
 
 void main() {
   group('Foto-Verweise', () {
