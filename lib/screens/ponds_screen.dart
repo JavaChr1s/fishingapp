@@ -384,8 +384,8 @@ Future<void> showPondSheet(BuildContext context, Pond p) {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => launchUrl(googleMapsPlaceUri(p), mode: LaunchMode.externalApplication),
-                  icon: const Icon(Icons.reviews_rounded),
-                  label: const Text('Bewertungen'),
+                  icon: const Icon(Icons.map_rounded),
+                  label: const Text('In Google Maps'),
                 ),
               ),
             ]),
