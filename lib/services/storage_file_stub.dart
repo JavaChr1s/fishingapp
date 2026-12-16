@@ -25,3 +25,8 @@ Future<String> readBackupJson(String zipPath) async =>
 
 Future<int> restoreBackupPhotos(String zipPath, {String? documentsPathOverride}) async =>
     throw UnsupportedError('Sicherung mit Fotos ist in der Web-Vorschau nicht verfügbar.');
+
+Future<String?> existingPhotoPath(String name) async => null;
+
+Future<String> photoTargetPath(String name) async =>
+    throw UnsupportedError('Fotos lassen sich in der Web-Vorschau nicht abgleichen.');

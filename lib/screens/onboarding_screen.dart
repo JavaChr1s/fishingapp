@@ -234,7 +234,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Deine Fänge und Spots werden nur auf deinem Gerät gespeichert. Für Wetterdaten wird der '
+            'Deine Fänge und Spots werden auf deinem Gerät gespeichert, nicht bei uns. Nur wenn du es '
+            'einschaltest, gleicht Fangfuchs sie über deine eigene iCloud bzw. dein Google Drive ab. Für Wetterdaten wird der '
             'ungefähre Standort an den Deutschen Wetterdienst (über Bright Sky) übermittelt.',
             style: theme.textTheme.bodyMedium?.merge(white.copyWith(color: Colors.white70)),
           ),

@@ -19,6 +19,8 @@ import '../widgets/common.dart';
 import '../widgets/species_picker.dart';
 import 'image_credits_screen.dart';
 import 'paywall_screen.dart';
+import 'sync_screen.dart';
+import '../state/sync_controller.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -123,6 +125,13 @@ class SettingsScreen extends ConsumerWidget {
                 title: const Text('Fangbuch als CSV (Excel)'),
                 trailing: ref.watch(isProProvider) ? null : const Icon(Icons.lock_rounded, size: 18),
                 onTap: () => _exportCsv(context, ref),
+              ),
+              ListTile(
+                leading: const Icon(Icons.sync_rounded),
+                title: const Text('Sync & andere Geräte'),
+                subtitle: Text(s.cloudSync ? 'Abgleich ist eingeschaltet' : 'iCloud/Google Drive oder per WLAN – kostenlos'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => SyncScreen.open(context),
               ),
               ListTile(
                 leading: const Icon(Icons.backup_rounded),
@@ -324,7 +333,11 @@ class SettingsScreen extends ConsumerWidget {
       );
       if (ok == true) {
         final photos = zipPath == null ? null : await files.restoreBackupPhotos(zipPath);
-        await ref.read(appDataProvider.notifier).replaceAll(data);
+        // Mit eingeschaltetem Abgleich: zusammenführen statt in der Cloud zu löschen, was in der Sicherung fehlt.
+        await ref.read(syncControllerProvider.notifier).forgetLastSync();
+        final keep = ref.read(settingsProvider);
+        await ref.read(appDataProvider.notifier).replaceAll(
+            data.copyWith(settings: data.settings.copyWith(cloudSync: keep.cloudSync, syncHintShown: keep.syncHintShown)));
         if (context.mounted) {
           showSnack(
             context,
@@ -357,6 +370,10 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
     if (ok == true) {
+      // Sonst würde der Abgleich die Löschung auf alle Geräte übertragen oder die Daten zurückholen.
+      if (ref.read(settingsProvider).cloudSync) {
+        await ref.read(syncControllerProvider.notifier).disable(deleteCloudCopy: false);
+      }
       await ref.read(appDataProvider.notifier).replaceAll(const AppData());
       if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     }

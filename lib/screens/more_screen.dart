@@ -131,7 +131,7 @@ class MoreScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 20),
           Text(
-            'Kein Tracking, keine Werbung. Deine Fänge und Hotspots gehören dir und bleiben auf deinem Gerät.',
+            'Kein Tracking, keine Werbung. Deine Fänge und Hotspots gehören dir und bleiben auf deinem Gerät oder in deiner eigenen Cloud.',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),

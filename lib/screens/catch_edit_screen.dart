@@ -29,6 +29,8 @@ import '../widgets/photo_image.dart';
 import '../widgets/species_picker.dart';
 import 'paywall_screen.dart';
 import 'spot_edit_screen.dart';
+import 'sync_screen.dart';
+import '../state/sync_controller.dart';
 
 class CatchEditScreen extends ConsumerStatefulWidget {
   const CatchEditScreen({super.key, this.existing, this.presetSpecies, this.template});
@@ -495,6 +497,17 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
     navigator.pop();
     for (final a in unlocked) {
       messenger.showSnackBar(SnackBar(content: Text('${a.emoji} Erfolg freigeschaltet: ${a.title}')));
+    }
+    // Einmaliger Hinweis auf den Abgleich, sobald das Fangbuch etwas wert ist.
+    final settings = ref.read(settingsProvider);
+    final backend = ref.read(syncBackendProvider);
+    if (_isNew && backend != null && !settings.cloudSync && !settings.syncHintShown && ref.read(catchesProvider).length >= 5) {
+      await ref.read(appDataProvider.notifier).updateSettings((s) => s.copyWith(syncHintShown: true));
+      messenger.showSnackBar(SnackBar(
+        duration: const Duration(seconds: 8),
+        content: Text('Mehrere Geräte? Du kannst dein Fangbuch über dein ${backend.label} abgleichen.'),
+        action: SnackBarAction(label: 'Einrichten', onPressed: () => SyncScreen.open(navigator.context)),
+      ));
     }
   }
 

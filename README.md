@@ -18,6 +18,7 @@ Die App heißt „Fangfuchs“ (bis 16.12.2026 Arbeitstitel „Kescher“, der i
 | Angeltage: Zeit am Wasser, Fische pro Stunde, Schneidertage | ✓ | ✓ |
 | Schnellerfassung: „Wie letzter Fang“, Fang kopieren, mehrere Fische je Eintrag | ✓ | ✓ |
 | Datensicherung als ZIP, mit Fotos (für Gerätewechsel) | ✓ | ✓ |
+| Sync über eigene iCloud / eigenes Google Drive, Übertragung per WLAN (QR-Code) | ✓ | ✓ |
 | Eigene Gewässerregeln (Vereinsmaß, Entnahmelimit) | – | ✓ |
 | Fangmuster: Uhrzeit, Mond, Luftdruck, Köder, Gewässer | – | ✓ |
 | Erfolgsprofil je Gewässer: Fangrate nach Tageszeit, Luftdruck, Mond, Jahreszeit | – | ✓ |
@@ -25,7 +26,9 @@ Die App heißt „Fangfuchs“ (bis 16.12.2026 Arbeitstitel „Kescher“, der i
 | Fangmeldung als PDF, Export CSV (Excel) | – | ✓ |
 | Private Fangkarte | – | ✓ |
 
-Keine Werbung, kein Konto, kein Tracking. Alle Fänge und Spots bleiben auf dem Gerät.
+Keine Werbung, kein Konto, kein Tracking. Alle Fänge und Spots bleiben auf dem Gerät. Auf Wunsch gleicht die App
+sie über die eigene iCloud (iOS) bzw. das eigene Google Drive (Android) oder direkt per WLAN ab, siehe
+[docs/SYNC.md](docs/SYNC.md). Einen eigenen Server mit Nutzerdaten gibt es nicht.
 
 ## Regeln aktualisieren
 

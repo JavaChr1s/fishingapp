@@ -160,3 +160,18 @@ Future<int> restoreBackupPhotos(String zipPath, {String? documentsPathOverride})
   }
   return count;
 }
+
+/// Pfad eines gespeicherten Fotos (`photos/<name>`), falls die Datei existiert.
+Future<String?> existingPhotoPath(String name) async {
+  if (!isSafePhotoName(name)) return null;
+  final f = File('${await documentsPath()}/$photoFolder/$name');
+  return await f.exists() ? f.path : null;
+}
+
+/// Zielpfad für ein Foto, das von einem anderen Gerät kommt. Legt den Ordner an.
+Future<String> photoTargetPath(String name) async {
+  if (!isSafePhotoName(name)) throw ArgumentError('Ungültiger Fotoname: $name');
+  final dir = Directory('${await documentsPath()}/$photoFolder');
+  if (!await dir.exists()) await dir.create(recursive: true);
+  return '${dir.path}/$name';
+}

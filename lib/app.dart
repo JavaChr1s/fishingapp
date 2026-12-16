@@ -10,6 +10,7 @@ import 'screens/more_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/rules_screen.dart';
 import 'state/providers.dart';
+import 'state/sync_controller.dart';
 
 class FangfuchsApp extends ConsumerWidget {
   const FangfuchsApp({super.key});
@@ -63,17 +64,33 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   int _index = 0;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
-    // Erinnerungen im Hintergrund planen
-    WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(reminderSyncProvider));
+    // Erinnerungen im Hintergrund planen, Abgleich beim Start (nur wenn eingeschaltet)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(reminderSyncProvider);
+      if (ref.read(settingsProvider).cloudSync) ref.read(syncControllerProvider.notifier).schedule(const Duration(seconds: 2));
+    });
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (ref.read(settingsProvider).cloudSync) ref.read(syncControllerProvider.notifier).schedule(const Duration(seconds: 1));
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     ref.listen(reminderSyncProvider, (_, _) {});
+    ref.listen(syncControllerProvider, (_, _) {});
     final pages = [
       HomeScreen(onOpenTab: (i) => setState(() => _index = i)),
       const CatchesScreen(),

@@ -12,6 +12,8 @@ class AppSettings {
     this.favoriteSpecies = const ['hecht', 'zander', 'barsch'],
     this.seasonReminders = true,
     this.anglerName,
+    this.cloudSync = false,
+    this.syncHintShown = false,
   });
 
   final String? homeStateCode;
@@ -24,6 +26,12 @@ class AppSettings {
   final bool seasonReminders;
   final String? anglerName;
 
+  /// Abgleich über die eigene iCloud bzw. das eigene Google Drive. Gilt nur für dieses Gerät.
+  final bool cloudSync;
+
+  /// Hinweis auf den Sync wurde schon einmal gezeigt.
+  final bool syncHintShown;
+
   AppSettings copyWith({
     String? homeStateCode,
     bool? onboardingDone,
@@ -32,6 +40,8 @@ class AppSettings {
     List<String>? favoriteSpecies,
     bool? seasonReminders,
     String? anglerName,
+    bool? cloudSync,
+    bool? syncHintShown,
   }) =>
       AppSettings(
         homeStateCode: homeStateCode ?? this.homeStateCode,
@@ -41,6 +51,8 @@ class AppSettings {
         favoriteSpecies: favoriteSpecies ?? this.favoriteSpecies,
         seasonReminders: seasonReminders ?? this.seasonReminders,
         anglerName: anglerName ?? this.anglerName,
+        cloudSync: cloudSync ?? this.cloudSync,
+        syncHintShown: syncHintShown ?? this.syncHintShown,
       );
 
   Map<String, dynamic> toJson() => {
@@ -51,6 +63,8 @@ class AppSettings {
         'favoriteSpecies': favoriteSpecies,
         'seasonReminders': seasonReminders,
         if (anglerName != null) 'anglerName': anglerName,
+        if (cloudSync) 'cloudSync': true,
+        if (syncHintShown) 'syncHintShown': true,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -61,6 +75,8 @@ class AppSettings {
         favoriteSpecies: [for (final s in (j['favoriteSpecies'] as List? ?? const [])) s as String],
         seasonReminders: j['seasonReminders'] as bool? ?? true,
         anglerName: j['anglerName'] as String?,
+        cloudSync: j['cloudSync'] as bool? ?? false,
+        syncHintShown: j['syncHintShown'] as bool? ?? false,
       );
 }
 
