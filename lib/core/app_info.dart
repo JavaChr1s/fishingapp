@@ -2,7 +2,7 @@
 class AppInfo {
   static const name = 'Fangfuchs';
   static const tagline = 'Das Fangbuch, das die Regeln kennt';
-  static const supportEmail = 'support@example.com'; // TODO: vor Release echte Adresse eintragen
+  static const supportEmail = 'office@jung-christopher.de';
   static const privacyUrl = 'https://example.com/datenschutz'; // TODO: Datenschutzerklärung veröffentlichen
   /// Google-Karte nur aktivieren, wenn die Maps-SDK-Keys in iOS/Android
   /// eingetragen sind (siehe docs/RELEASE.md): `--dart-define=GOOGLE_MAPS=true`.

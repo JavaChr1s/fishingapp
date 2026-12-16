@@ -24,13 +24,8 @@ workflows:
         bundle_identifier: de.fangfuchs
       vars:
         PONDS_API_URL: https://kescher-ponds.empty-grass-ee03.workers.dev
-    triggering:
-      # Start per Knopf in Codemagic oder automatisch bei einem Tag wie v1.0.0.
-      events:
-        - tag
-      tag_patterns:
-        - pattern: 'v*'
-          include: true
+    # Kein "triggering": Builds starten nur von Hand über den Knopf in Codemagic.
+    # Automatische Builds (Push, Pull Request, Tag) sind bewusst aus, weil Builds Geld kosten.
     scripts:
       - name: Signatur im Xcode-Projekt eintragen
         script: xcode-project use-profiles

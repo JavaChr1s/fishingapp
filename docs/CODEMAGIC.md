@@ -52,7 +52,8 @@ Beim ersten Build ist mit Nacharbeit zu rechnen. Das Build-Protokoll zeigt dann,
 ## 3. Bauen
 
 - In Codemagic „Start new build“, Branch `main`, Workflow **iOS · TestFlight**.
-- Oder ein Tag pushen, das mit `v` beginnt (z. B. `v1.0.0`), dann startet der Build von selbst.
+- Builds starten nur von Hand. Automatische Auslöser (Push, Pull Request, Tag) sind in `codemagic.yaml`
+  bewusst nicht eingetragen, weil jeder Build Minuten kostet.
 - Der Versionsname kommt aus `version:` in `pubspec.yaml`, die Buildnummer zählt Codemagic hoch.
 - Nach 10 bis 30 Minuten Verarbeitung bei Apple erscheint der Build in App Store Connect unter
   „TestFlight“. Interne Tester (bis 100, über „Benutzer und Zugriff“ eingeladen) können sofort testen.
