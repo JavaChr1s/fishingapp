@@ -13,7 +13,8 @@
       `ios/Runner/Info.plist` (CFBundleDisplayName) und `AndroidManifest.xml` ändern.
 - [ ] Bundle-ID/Application-ID bei Apple und Google registrieren (im Projekt: `de.fangfuchs`).
 - [ ] Codemagic und App Store Connect einrichten: `docs/CODEMAGIC.md`.
-- [ ] App-Icon und Splash erstellen (z. B. mit `flutter_launcher_icons`).
+- [x] App-Icon (16.12.2026): Quelle `tool/app_icon/icon.svg`, Dateien erzeugt `tool/app_icon/generate.py`.
+- [ ] Startbildschirm (Splash) gestalten, derzeit weiß.
 - [ ] In-App-Produkte in App Store Connect und Google Play anlegen:
       `fangfuchs_pro_monthly`, `fangfuchs_pro_yearly` (7 Tage Probezeit), `fangfuchs_pro_lifetime`.
 - [ ] Optional: RevenueCat anbinden (siehe `docs/MONETARISIERUNG.md`).
