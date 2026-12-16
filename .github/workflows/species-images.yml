@@ -13,6 +13,10 @@ permissions:
 
 jobs:
   fetch:
+    # Nicht bei erzwungenen Pushes: Wird der Arbeitsbranch nach einem Merge auf
+    # main zurückgesetzt, gilt request.json als geändert und der Lauf würde alle
+    # Rohbilder erneut laden und committen.
+    if: github.event_name == 'workflow_dispatch' || !github.event.forced
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
