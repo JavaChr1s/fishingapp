@@ -17,6 +17,7 @@ import 'catch_detail_screen.dart';
 import 'documents_screen.dart';
 import 'forecast_screen.dart';
 import 'paywall_screen.dart';
+import 'sessions_screen.dart';
 import 'species_detail_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -78,6 +79,8 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
+                  const SessionCard(),
+                  const SizedBox(height: 12),
                   _ConditionsRow(weather: weather, loading: weatherLoading, astro: forecast.astro),
                   const SizedBox(height: 12),
                   _SunMoonCard(astro: forecast.astro),

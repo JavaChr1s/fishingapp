@@ -9,6 +9,7 @@ import '../data/species_catalog.dart';
 import '../models/app_data.dart';
 import '../models/catch_entry.dart';
 import '../models/federal_state.dart';
+import '../models/fishing_session.dart';
 import '../models/license_document.dart';
 import '../models/regulation.dart';
 import '../models/spot.dart';
@@ -76,6 +77,7 @@ class AppDataNotifier extends AsyncNotifier<AppData> {
   Future<void> deleteSpot(String id) => _commit(_data.copyWith(
         spots: _data.spots.where((s) => s.id != id).toList(),
         catches: [for (final c in _data.catches) c.spotId == id ? c.copyWith(clearSpot: true) : c],
+        sessions: [for (final s in _data.sessions) s.spotId == id ? s.copyWith(clearSpot: true) : s],
       ));
 
   Future<void> upsertDocument(LicenseDocument d) async {
@@ -92,6 +94,21 @@ class AppDataNotifier extends AsyncNotifier<AppData> {
   Future<void> deleteDocument(String id) =>
       _commit(_data.copyWith(documents: _data.documents.where((d) => d.id != id).toList()));
 
+  Future<void> upsertSession(FishingSession s) async {
+    final list = [..._data.sessions];
+    final i = list.indexWhere((e) => e.id == s.id);
+    if (i >= 0) {
+      list[i] = s;
+    } else {
+      list.add(s);
+    }
+    list.sort((a, b) => b.start.compareTo(a.start));
+    await _commit(_data.copyWith(sessions: list));
+  }
+
+  Future<void> deleteSession(String id) =>
+      _commit(_data.copyWith(sessions: _data.sessions.where((s) => s.id != id).toList()));
+
   Future<void> updateSettings(AppSettings Function(AppSettings) change) =>
       _commit(_data.copyWith(settings: change(_data.settings)));
 
@@ -105,6 +122,13 @@ final catchesProvider = Provider<List<CatchEntry>>((ref) => ref.watch(appDataPro
 final spotsProvider = Provider<List<Spot>>((ref) => ref.watch(appDataProvider).value?.spots ?? const []);
 
 final spotMapProvider = Provider<Map<String, Spot>>((ref) => {for (final s in ref.watch(spotsProvider)) s.id: s});
+
+final sessionsProvider =
+    Provider<List<FishingSession>>((ref) => ref.watch(appDataProvider).value?.sessions ?? const []);
+
+/// Der laufende Angeltag, falls einer gestartet ist.
+final runningSessionProvider =
+    Provider<FishingSession?>((ref) => ref.watch(sessionsProvider).where((s) => s.isRunning).firstOrNull);
 
 final documentsProvider =
     Provider<List<LicenseDocument>>((ref) => ref.watch(appDataProvider).value?.documents ?? const []);

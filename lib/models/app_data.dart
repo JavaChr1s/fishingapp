@@ -1,4 +1,5 @@
 import 'catch_entry.dart';
+import 'fishing_session.dart';
 import 'license_document.dart';
 import 'spot.dart';
 
@@ -69,6 +70,7 @@ class AppData {
     this.catches = const [],
     this.spots = const [],
     this.documents = const [],
+    this.sessions = const [],
     this.settings = const AppSettings(),
   });
 
@@ -77,18 +79,23 @@ class AppData {
   final List<CatchEntry> catches;
   final List<Spot> spots;
   final List<LicenseDocument> documents;
+
+  /// Angeltage, neueste zuerst.
+  final List<FishingSession> sessions;
   final AppSettings settings;
 
   AppData copyWith({
     List<CatchEntry>? catches,
     List<Spot>? spots,
     List<LicenseDocument>? documents,
+    List<FishingSession>? sessions,
     AppSettings? settings,
   }) =>
       AppData(
         catches: catches ?? this.catches,
         spots: spots ?? this.spots,
         documents: documents ?? this.documents,
+        sessions: sessions ?? this.sessions,
         settings: settings ?? this.settings,
       );
 
@@ -97,6 +104,7 @@ class AppData {
         'catches': [for (final c in catches) c.toJson()],
         'spots': [for (final s in spots) s.toJson()],
         'documents': [for (final d in documents) d.toJson()],
+        if (sessions.isNotEmpty) 'sessions': [for (final s in sessions) s.toJson()],
         'settings': settings.toJson(),
       };
 
@@ -111,6 +119,10 @@ class AppData {
         documents: [
           for (final d in (j['documents'] as List? ?? const []))
             LicenseDocument.fromJson(Map<String, dynamic>.from(d as Map)),
+        ],
+        sessions: [
+          for (final s in (j['sessions'] as List? ?? const []))
+            FishingSession.fromJson(Map<String, dynamic>.from(s as Map)),
         ],
         settings: j['settings'] == null
             ? const AppSettings()

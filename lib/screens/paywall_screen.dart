@@ -30,6 +30,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     ProFeature.allStates: Icons.travel_explore_rounded,
     ProFeature.waterRules: Icons.rule_rounded,
     ProFeature.insights: Icons.insights_rounded,
+    ProFeature.successProfile: Icons.auto_graph_rounded,
     ProFeature.forecast: Icons.calendar_view_week_rounded,
     ProFeature.fishId: Icons.center_focus_strong_rounded,
     ProFeature.documents: Icons.badge_rounded,

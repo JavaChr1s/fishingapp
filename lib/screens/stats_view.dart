@@ -11,7 +11,10 @@ import '../services/statistics.dart';
 import '../state/providers.dart';
 import '../widgets/common.dart';
 import '../widgets/fish_icon.dart';
+import '../services/session_stats.dart';
 import 'catch_detail_screen.dart';
+import 'sessions_screen.dart';
+import 'success_profile_screen.dart';
 
 /// Auswertung des Fangbuchs. Überblick und Rekorde sind gratis, Muster (Uhrzeit, Mond, Luftdruck, Köder) Pro.
 class StatsView extends ConsumerStatefulWidget {
@@ -69,7 +72,7 @@ class _StatsViewState extends ConsumerState<StatsView> {
           crossAxisSpacing: 10,
           childAspectRatio: 1.9,
           children: [
-            _Tile(value: '${stats.total}', label: 'Fänge', icon: Icons.phishing_rounded, color: AppColors.petrol),
+            _Tile(value: '${stats.total}', label: 'Fische', icon: Icons.phishing_rounded, color: AppColors.petrol),
             _Tile(value: '${stats.speciesCount}', label: 'Arten', icon: Icons.category_rounded, color: AppColors.teal),
             _Tile(
                 value: '${(stats.releaseRate * 100).round()} %',
@@ -104,6 +107,8 @@ class _StatsViewState extends ConsumerState<StatsView> {
               ]),
             ),
           ),
+        const SectionTitle('Angeltage'),
+        _SessionsSection(year: _year),
         const SectionTitle('Deine Fangmuster'),
         ProGate(
           feature: ProFeature.insights,
@@ -313,5 +318,49 @@ class _RankCard extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _SessionsSection extends ConsumerWidget {
+  const _SessionsSection({required this.year});
+  final int? year;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sessions = [
+      for (final s in ref.watch(sessionsProvider))
+        if (year == null || s.start.year == year) s,
+    ];
+    final profile = SuccessProfile(sessions: sessions, catches: ref.watch(catchesProvider), now: ref.watch(clockProvider)());
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (sessions.isEmpty)
+        SectionCard(
+          child: Text(
+            'Starte auf dem Startbildschirm einen Angeltag, wenn du ans Wasser gehst. '
+            'Dann siehst du hier Stunden am Wasser, Fische pro Stunde und Schneidertage.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        )
+      else
+        SessionTotals(profile: profile),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: () => SessionsScreen.open(context),
+            icon: const Icon(Icons.history_rounded),
+            label: const Text('Angeltage'),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: FilledButton.tonalIcon(
+            onPressed: () => SuccessProfileScreen.open(context),
+            icon: const Icon(Icons.auto_graph_rounded),
+            label: const Text('Erfolgsprofil'),
+          ),
+        ),
+      ]),
+    ]);
   }
 }

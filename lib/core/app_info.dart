@@ -50,6 +50,7 @@ enum ProFeature {
   allStates('Alle 16 Bundesländer & automatische Erkennung per GPS'),
   waterRules('Eigene Gewässerregeln (Verein, Gastkarte)'),
   insights('Auswertungen: Uhrzeit, Mond, Luftdruck, Köder'),
+  successProfile('Erfolgsprofil: wann du an deinem Gewässer am besten fängst'),
   forecast('7-Tage-Beißprognose je Fischart mit Luftdruckkurve'),
   fishId('Fischart per Foto erkennen (Apple Intelligence, auf dem Gerät)'),
   documents('Fischereischein & Angelkarten mit Ablauf-Erinnerung'),

@@ -19,7 +19,7 @@ class ExportService {
   String toCsv(List<CatchEntry> catches, Map<String, Spot> spots) {
     final rows = <List<String>>[
       [
-        'Datum', 'Uhrzeit', 'Art', 'Länge (cm)', 'Gewicht (g)', 'Gewicht geschätzt', 'Entnommen',
+        'Datum', 'Uhrzeit', 'Art', 'Anzahl', 'Länge (cm)', 'Gewicht (g)', 'Gewicht geschätzt', 'Entnommen',
         'Gewässer', 'Bundesland', 'Breitengrad', 'Längengrad', 'Köder', 'Methode', 'Temperatur (°C)',
         'Luftdruck (hPa)', 'Luftdrucktrend 3h (hPa)', 'Wind (km/h)', 'Notizen',
       ],
@@ -30,6 +30,7 @@ class ExportService {
         _date.format(c.time),
         _time.format(c.time),
         findSpecies(c.speciesId)?.name ?? c.speciesId,
+        '${c.count}',
         _num(c.lengthCm),
         _num(c.weightG),
         c.weightEstimated ? 'ja' : 'nein',
@@ -84,8 +85,8 @@ class ExportService {
       final water = spots[c.spotId]?.name ?? 'Ohne Gewässer';
       final species = findSpecies(c.speciesId)?.name ?? c.speciesId;
       final agg = summary.putIfAbsent(water, () => {}).putIfAbsent(species, () => _Agg());
-      agg.count++;
-      agg.weightG += c.weightG ?? 0;
+      agg.count += c.count;
+      agg.weightG += (c.weightG ?? 0) * c.count;
     }
 
     final accent = PdfColor.fromInt(0xFF0E6E6E);
@@ -136,7 +137,7 @@ class ExportService {
             for (final c in list)
               [
                 '${_date.format(c.time)} ${_time.format(c.time)}',
-                findSpecies(c.speciesId)?.name ?? c.speciesId,
+                '${findSpecies(c.speciesId)?.name ?? c.speciesId}${c.count > 1 ? ' × ${c.count}' : ''}',
                 c.lengthCm == null ? '' : '${_num(c.lengthCm)} cm',
                 c.weightG == null ? '' : '${_num(c.weightG)} g${c.weightEstimated ? ' (geschätzt)' : ''}',
                 spots[c.spotId]?.name ?? '',

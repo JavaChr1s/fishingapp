@@ -22,33 +22,34 @@ class CatchStatistics {
 
   final List<CatchEntry> catches;
 
-  int get total => catches.length;
-  int get released => catches.where((c) => c.released).length;
+  /// Anzahl Fische (ein Eintrag kann mehrere gleichartige Fische enthalten).
+  int get total => catches.fold(0, (sum, c) => sum + c.count);
+  int get released => catches.where((c) => c.released).fold(0, (sum, c) => sum + c.count);
   int get kept => total - released;
   int get speciesCount => catches.map((c) => c.speciesId).toSet().length;
   double get releaseRate => total == 0 ? 0 : released / total;
 
   double get totalWeightKg =>
-      catches.fold<double>(0, (sum, c) => sum + (c.weightG ?? 0)) / 1000;
+      catches.fold<double>(0, (sum, c) => sum + (c.weightG ?? 0) * c.count) / 1000;
 
   int get fishingDays => catches.map((c) => DateTime(c.time.year, c.time.month, c.time.day)).toSet().length;
 
-  List<CountEntry<String>> bySpecies() => _count(catches.map((c) => c.speciesId));
+  List<CountEntry<String>> bySpecies() => _count(catches.map((c) => (c.speciesId, c.count)));
 
   List<CountEntry<String>> byBait() =>
-      _count(catches.where((c) => (c.bait ?? '').trim().isNotEmpty).map((c) => c.bait!.trim()));
+      _count(catches.where((c) => (c.bait ?? '').trim().isNotEmpty).map((c) => (c.bait!.trim(), c.count)));
 
   List<CountEntry<String>> byMethod() =>
-      _count(catches.where((c) => (c.method ?? '').isNotEmpty).map((c) => c.method!));
+      _count(catches.where((c) => (c.method ?? '').isNotEmpty).map((c) => (c.method!, c.count)));
 
   List<CountEntry<String>> bySpot(Map<String, String> spotNames) => _count(
-      catches.where((c) => c.spotId != null && spotNames.containsKey(c.spotId)).map((c) => spotNames[c.spotId]!));
+      catches.where((c) => c.spotId != null && spotNames.containsKey(c.spotId)).map((c) => (spotNames[c.spotId]!, c.count)));
 
   /// Fänge je Monat (Index 0 = Januar).
   List<int> byMonth() {
     final m = List<int>.filled(12, 0);
     for (final c in catches) {
-      m[c.time.month - 1]++;
+      m[c.time.month - 1] += c.count;
     }
     return m;
   }
@@ -57,7 +58,7 @@ class CatchStatistics {
   List<int> byHour() {
     final h = List<int>.filled(24, 0);
     for (final c in catches) {
-      h[c.time.hour]++;
+      h[c.time.hour] += c.count;
     }
     return h;
   }
@@ -67,14 +68,14 @@ class CatchStatistics {
     final m = List<int>.filled(8, 0);
     for (final c in catches) {
       final p = c.moonPhase ?? const Astro().moonPhase(c.time);
-      m[((p * 8).round()) % 8]++;
+      m[((p * 8).round()) % 8] += c.count;
     }
     return m;
   }
 
   /// Fänge nach Luftdrucktrend.
   List<CountEntry<String>> byPressureTrend() =>
-      _count(catches.where((c) => c.weather?.pressureTrend3h != null).map((c) => c.weather!.pressureTrendLabel));
+      _count(catches.where((c) => c.weather?.pressureTrend3h != null).map((c) => (c.weather!.pressureTrendLabel, c.count)));
 
   List<PersonalBest> personalBests() {
     final bySpecies = <String, List<CatchEntry>>{};
@@ -89,7 +90,7 @@ class CatchStatistics {
         if (c.lengthCm != null && (longest == null || c.lengthCm! > longest.lengthCm!)) longest = c;
         if (c.weightG != null && (heaviest == null || c.weightG! > heaviest.weightG!)) heaviest = c;
       }
-      result.add(PersonalBest(id, longest, heaviest, list.length));
+      result.add(PersonalBest(id, longest, heaviest, list.fold(0, (sum, c) => sum + c.count)));
     });
     result.sort((a, b) => b.count.compareTo(a.count));
     return result;
@@ -118,10 +119,10 @@ class CatchStatistics {
     return best < 0 ? null : best;
   }
 
-  static List<CountEntry<String>> _count(Iterable<String> keys) {
+  static List<CountEntry<String>> _count(Iterable<(String, int)> keys) {
     final map = <String, int>{};
-    for (final k in keys) {
-      map[k] = (map[k] ?? 0) + 1;
+    for (final (k, n) in keys) {
+      map[k] = (map[k] ?? 0) + n;
     }
     final list = [for (final e in map.entries) CountEntry(e.key, e.value)];
     list.sort((a, b) => b.count.compareTo(a.count));
