@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:geocoding/geocoding.dart' as geo;
 import 'package:geolocator/geolocator.dart';
@@ -39,16 +41,30 @@ class LocationResult {
 
 /// GPS-Position und Bundesland (per Rückwärts-Geokodierung des Betriebssystems).
 class LocationService {
+  /// So alt darf die letzte bekannte Position sein, wenn kein frischer Fix kommt.
+  static const maxLastKnownAge = Duration(minutes: 3);
+
   Future<GeoPoint?> currentPosition() async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) return null;
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return null;
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 12)),
-      );
-      return GeoPoint(pos.latitude, pos.longitude);
+      try {
+        final pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
+        );
+        return GeoPoint(pos.latitude, pos.longitude);
+      } on TimeoutException {
+        // Kein frischer Fix (z. B. im Gebäude): letzte bekannte Position nur nehmen,
+        // wenn sie wenige Minuten alt ist. Eine alte Position zeigt sonst Teiche woanders.
+        final last = await Geolocator.getLastKnownPosition();
+        if (last != null && DateTime.now().difference(last.timestamp).abs() < maxLastKnownAge) {
+          return GeoPoint(last.latitude, last.longitude);
+        }
+        debugPrint('Standort: kein aktueller GPS-Fix');
+        return null;
+      }
     } catch (e) {
       debugPrint('Standort nicht verfügbar: $e');
       return null;

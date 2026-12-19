@@ -46,6 +46,7 @@ class _PondsViewState extends ConsumerState<PondsView> {
   double _minStars = 0;
   PondSort _sort = PondSort.distance;
   GeoPoint? _origin;
+  _OriginSource? _originSource;
   bool _loading = false;
   String? _error;
   PondSearchResult? _result;
@@ -59,9 +60,27 @@ class _PondsViewState extends ConsumerState<PondsView> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
+  /// Beim Öffnen und beim Ziehen zum Aktualisieren: Standort frisch messen (höchstens
+  /// eine Minute alt), dann um diese Position suchen.
   Future<void> _start() async {
-    final LocationResult? loc = ref.read(locationProvider).value;
-    final GeoPoint p = loc?.point ?? ref.read(effectivePointProvider);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final fresh = await ref.read(locationProvider.notifier).fresh(maxAge: const Duration(minutes: 1));
+    if (!mounted) return;
+    final GeoPoint p;
+    if (fresh != null) {
+      p = fresh.point;
+      _originSource = _OriginSource.gps;
+    } else if (ref.read(settingsProvider).useLocation && ref.read(locationProvider).value != null) {
+      // Neue Messung ging nicht, eine ältere Position ist da.
+      p = ref.read(locationProvider).value!.point;
+      _originSource = _OriginSource.lastKnown;
+    } else {
+      p = ref.read(effectivePointProvider);
+      _originSource = _OriginSource.fallback;
+    }
     _origin = p;
     await _search(p);
   }
@@ -94,10 +113,9 @@ class _PondsViewState extends ConsumerState<PondsView> {
     }
   }
 
-  GeoPoint get _center {
-    final res = _result;
-    if (res != null) return GeoPoint(res.centerLat, res.centerLng);
-    return _origin ?? ref.read(effectivePointProvider);
+  String _fallbackPlace() {
+    final home = ref.read(homeStateProvider);
+    return home == null ? 'die Landeshauptstadt' : 'die Landeshauptstadt von ${home.label}';
   }
 
   @override
@@ -109,7 +127,7 @@ class _PondsViewState extends ConsumerState<PondsView> {
     final isPro = ref.watch(isProProvider);
 
     return RefreshIndicator(
-      onRefresh: () => _search(_center),
+      onRefresh: _start,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
@@ -157,6 +175,20 @@ class _PondsViewState extends ConsumerState<PondsView> {
           ),
           const SizedBox(height: 8),
           if (_loading) const LinearProgressIndicator(),
+          if (!_loading && _originSource == _OriginSource.lastKnown)
+            const _Banner(
+              icon: Icons.location_searching_rounded,
+              color: AppColors.caution,
+              text: 'Dein Standort ließ sich gerade nicht neu bestimmen. Die Liste nutzt die letzte bekannte Position. '
+                  'Zum erneuten Versuch nach unten ziehen.',
+            )
+          else if (!_loading && _originSource == _OriginSource.fallback)
+            _Banner(
+              icon: Icons.location_off_rounded,
+              color: AppColors.caution,
+              text: 'Kein GPS-Standort. Die Liste zeigt Teiche um ${_fallbackPlace()}. '
+                  'Schalte die Ortung ein und ziehe nach unten, um Teiche in deiner Nähe zu sehen.',
+            ),
           if (_error != null)
             _Banner(icon: Icons.cloud_off_rounded, color: AppColors.danger, text: _error!)
           else if (isPro && res?.ratings.message != null)
@@ -219,6 +251,8 @@ class _FilterRow extends StatelessWidget {
     );
   }
 }
+
+enum _OriginSource { gps, lastKnown, fallback }
 
 class _Banner extends StatelessWidget {
   const _Banner({required this.icon, required this.color, required this.text});

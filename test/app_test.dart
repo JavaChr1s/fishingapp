@@ -18,6 +18,7 @@ import 'package:fangfuchs/screens/catch_edit_screen.dart';
 import 'package:fangfuchs/screens/catches_screen.dart';
 import 'package:fangfuchs/screens/success_profile_screen.dart';
 import 'package:fangfuchs/services/fish_recognition.dart';
+import 'package:fangfuchs/models/federal_state.dart';
 import 'package:fangfuchs/services/location_service.dart';
 import 'package:fangfuchs/services/notification_service.dart';
 import 'package:fangfuchs/services/pond_service.dart';
@@ -34,6 +35,15 @@ import 'package:material_ui/material_ui.dart';
 class FakeLocation extends LocationService {
   @override
   Future<LocationResult?> locate() async => null;
+}
+
+/// Liefert nacheinander die angegebenen Positionen und zählt die Messungen.
+class SequenceLocation extends LocationService {
+  SequenceLocation(this.results);
+  final List<LocationResult?> results;
+  int calls = 0;
+  @override
+  Future<LocationResult?> locate() async => results[(calls++).clamp(0, results.length - 1)];
 }
 
 class FakeNotifications extends NotificationService {
@@ -108,7 +118,7 @@ PondService fakePonds() => PondService(
       }),
     );
 
-Future<ProviderContainer> pumpApp(WidgetTester tester, AppData data, {bool pro = false, FishRecognizer? recognizer, SyncBackend? sync}) async {
+Future<ProviderContainer> pumpApp(WidgetTester tester, AppData data, {bool pro = false, FishRecognizer? recognizer, SyncBackend? sync, LocationService? location}) async {
   tester.view.physicalSize = const Size(1179, 2556);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -120,7 +130,7 @@ Future<ProviderContainer> pumpApp(WidgetTester tester, AppData data, {bool pro =
     overrides: [
       appRepositoryProvider.overrideWithValue(repo),
       premiumBackendProvider.overrideWithValue(DemoPremiumBackend(startPro: pro)),
-      locationServiceProvider.overrideWithValue(FakeLocation()),
+      locationServiceProvider.overrideWithValue(location ?? FakeLocation()),
       notificationServiceProvider.overrideWithValue(FakeNotifications()),
       weatherServiceProvider.overrideWithValue(fakeWeather()),
       pondServiceProvider.overrideWithValue(fakePonds()),
@@ -494,6 +504,33 @@ void main() {
     await tester.tap(find.text('Pro: direkt hier'));
     await tester.pumpAndSettle();
     expect(find.text('Angeln ohne Grenzen'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Forellenhöfe messen den Standort beim Öffnen neu', variant: android, (tester) async {
+    // Beim Start gibt es noch keinen GPS-Fix, beim Öffnen der Teichseite schon.
+    final location = SequenceLocation([null, const LocationResult(GeoPoint(51.45, 7.01), FederalState.nw)]);
+    await pumpApp(tester, onboarded(), location: location);
+    expect(location.calls, 1);
+    await tester.tap(find.text('Mehr'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.text('Forellenhöfe'), find.byType(ListView).last, const Offset(0, -200));
+    await tester.tap(find.text('Forellenhöfe'));
+    await tester.pumpAndSettle();
+    expect(location.calls, 2);
+    expect(find.textContaining('Kein GPS-Standort'), findsNothing);
+    expect(find.text('Forellenhof am Bach'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Forellenhöfe ohne GPS sagen, um welchen Ort gesucht wird', variant: android, (tester) async {
+    await pumpApp(tester, onboarded());
+    await tester.tap(find.text('Mehr'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.text('Forellenhöfe'), find.byType(ListView).last, const Offset(0, -200));
+    await tester.tap(find.text('Forellenhöfe'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Kein GPS-Standort'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

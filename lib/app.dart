@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -65,6 +67,13 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   int _index = 0;
   late final AppLifecycleListener _lifecycle;
+  Timer? _locationTimer;
+
+  /// Standort im Vordergrund regelmäßig erneuern, im Hintergrund nicht (spart Akku).
+  void _startLocationTimer() {
+    _locationTimer?.cancel();
+    _locationTimer = Timer.periodic(LocationNotifier.maxAge, (_) => ref.read(locationProvider.notifier).fresh());
+  }
 
   @override
   void initState() {
@@ -74,8 +83,14 @@ class _AppShellState extends ConsumerState<AppShell> {
       ref.read(reminderSyncProvider);
       if (ref.read(settingsProvider).cloudSync) ref.read(syncControllerProvider.notifier).schedule(const Duration(seconds: 2));
     });
+    _startLocationTimer();
     _lifecycle = AppLifecycleListener(
+      onHide: () => _locationTimer?.cancel(),
       onResume: () {
+        // Nach der Rückkehr in die App neu messen, falls der Fix älter als wenige Minuten ist
+        // (die App kann tagelang im Hintergrund liegen, der Angler ist inzwischen woanders).
+        ref.read(locationProvider.notifier).fresh(maxAge: const Duration(minutes: 2));
+        _startLocationTimer();
         if (ref.read(settingsProvider).cloudSync) ref.read(syncControllerProvider.notifier).schedule(const Duration(seconds: 1));
       },
     );
@@ -84,6 +99,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _locationTimer?.cancel();
     super.dispose();
   }
 
