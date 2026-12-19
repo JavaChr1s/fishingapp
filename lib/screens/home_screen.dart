@@ -160,7 +160,7 @@ class _Hero extends ConsumerWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              loc.isLoading
+                              loc.isLoading || ref.watch(locatingProvider)
                                   ? const SizedBox(
                                       width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                                   : Icon(loc.value != null ? Icons.my_location_rounded : Icons.place_rounded,

@@ -135,7 +135,8 @@ class _CatchEditScreenState extends ConsumerState<CatchEditScreen> {
       return;
     }
     setState(() => _locating = true);
-    final loc = ref.read(locationProvider).value ?? await ref.read(locationServiceProvider).locate();
+    // Fangort: höchstens eine Minute alte Position, sonst neu messen.
+    final loc = await ref.read(locationProvider.notifier).fresh(maxAge: const Duration(minutes: 1));
     if (!mounted) return;
     final isPro = ref.read(isProProvider);
     setState(() {

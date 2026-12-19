@@ -26,7 +26,10 @@ class SessionActions {
     if (running != null) return running;
     final now = ref.read(clockProvider)();
     final settings = ref.read(settingsProvider);
-    final loc = settings.useLocation ? ref.read(locationProvider).value : null;
+    final loc = settings.useLocation ? await ref.read(locationProvider.notifier).fresh(maxAge: const Duration(minutes: 2)) : null;
+    if (!context.mounted) return null;
+    final startedMeanwhile = ref.read(runningSessionProvider);
+    if (startedMeanwhile != null) return startedMeanwhile;
     final spot = loc == null ? null : nearestSpot(ref.read(spotsProvider), loc.point.latitude, loc.point.longitude);
     var session = FishingSession(
       id: newId(),

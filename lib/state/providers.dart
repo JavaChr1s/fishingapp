@@ -205,18 +205,77 @@ final locationServiceProvider = Provider<LocationService>((ref) => LocationServi
 
 final locationProvider = AsyncNotifierProvider<LocationNotifier, LocationResult?>(LocationNotifier.new);
 
+/// Aktuelle GPS-Position. Wird beim Start gemessen, danach regelmäßig im Vordergrund
+/// (siehe AppShell), beim Zurückkehren in die App und vor Teichsuche, Fang und Angeltag erneuert.
+/// Während einer neuen Messung bleibt die alte Position stehen, damit Wetter und Regeln nicht
+/// kurz auf die Landeshauptstadt springen.
 class LocationNotifier extends AsyncNotifier<LocationResult?> {
+  /// So alt darf eine Position für Wetter und Regeln höchstens werden.
+  static const maxAge = Duration(minutes: 5);
+
+  DateTime? _measuredAt;
+  Future<LocationResult?>? _running;
+
   @override
   Future<LocationResult?> build() async {
-    final settings = ref.watch(settingsProvider.select((s) => s.useLocation));
-    if (!settings) return null;
-    return ref.read(locationServiceProvider).locate();
+    final enabled = ref.watch(settingsProvider.select((s) => s.useLocation));
+    if (!enabled) {
+      _measuredAt = null;
+      return null;
+    }
+    return _measure();
   }
 
-  Future<void> refresh() async {
-    state = const AsyncLoading<LocationResult?>();
-    state = await AsyncValue.guard(() => ref.read(locationServiceProvider).locate());
+  /// Zeitpunkt der letzten erfolgreichen Messung.
+  DateTime? get measuredAt => _measuredAt;
+
+  /// Misst nur einmal gleichzeitig, auch wenn mehrere Stellen zugleich fragen.
+  Future<LocationResult?> _measure() {
+    return _running ??= () async {
+      try {
+        final r = await ref.read(locationServiceProvider).locate();
+        if (r != null) _measuredAt = DateTime.now();
+        return r;
+      } finally {
+        _running = null;
+      }
+    }();
   }
+
+  /// Neue Messung (Tipp auf den Standort, Ziehen zum Aktualisieren).
+  /// Gibt die neue Position zurück, oder null, wenn keine gemessen werden konnte.
+  /// Dann bleibt die bisherige Position im Zustand erhalten.
+  Future<LocationResult?> refresh() async {
+    final locating = ref.read(locatingProvider.notifier);
+    locating.set(true);
+    try {
+      final r = await _measure();
+      if (r != null) state = AsyncData(r);
+      return r;
+    } finally {
+      locating.set(false);
+    }
+  }
+
+  /// Position, die höchstens [maxAge] alt ist; misst sonst neu. Null, wenn der Standort
+  /// in den Einstellungen aus ist oder kein GPS verfügbar ist.
+  Future<LocationResult?> fresh({Duration maxAge = maxAge}) async {
+    if (!ref.read(settingsProvider).useLocation) return null;
+    final at = _measuredAt;
+    final current = state.value;
+    if (current != null && at != null && DateTime.now().difference(at) < maxAge) return current;
+    return refresh();
+  }
+}
+
+/// Läuft gerade eine GPS-Messung (für die Ladeanzeige)?
+final locatingProvider = NotifierProvider<LocatingNotifier, bool>(LocatingNotifier.new);
+
+class LocatingNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool value) => state = value;
 }
 
 /// Position für Wetter und Mondzeiten: GPS oder Hauptstadt des Heimat-Bundeslands.
