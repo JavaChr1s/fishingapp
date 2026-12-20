@@ -46,7 +46,13 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     final premium = ref.watch(premiumProvider);
     final theme = Theme.of(context);
     ref.listen(premiumProvider, (prev, next) {
-      if (next.message != null && next.message != prev?.message) showSnack(context, next.message!);
+      if (next.message != null && next.messageSeq != prev?.messageSeq) {
+        if (next.messageIsError) {
+          _showError(context, next.message!);
+        } else {
+          showSnack(context, next.message!);
+        }
+      }
       if (next.isPro && !(prev?.isPro ?? false)) {
         showSnack(context, 'Willkommen bei ${AppInfo.name} Pro! Petri Heil 🎣');
         Navigator.of(context).maybePop();
@@ -111,6 +117,23 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                             onTap: () => setState(() => _selected = plan.id),
                           ),
                         ),
+                      if (premium.plans.any((p) => p.id == _selected && !p.available))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(Icons.info_outline_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Dieses Angebot ist bei $storeName gerade nicht abrufbar. Der Preis ist ein Richtwert.',
+                                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                     ],
                     const SizedBox(height: 180),
                   ],
@@ -154,6 +177,16 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       ),
     );
   }
+
+  static Future<void> _showError(BuildContext context, String text) => showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          icon: const Icon(Icons.error_outline_rounded),
+          title: const Text('Das hat nicht geklappt'),
+          content: Text(text),
+          actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('OK'))],
+        ),
+      );
 
   String? _badge(ProPlan plan, List<ProPlan> plans) {
     if (plan.id == ProProducts.yearly) {

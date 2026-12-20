@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart' show ReplacementMode;
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
@@ -9,11 +10,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_info.dart';
 
 class ProPlan {
-  const ProPlan({required this.id, required this.title, required this.price, this.rawPrice});
+  const ProPlan({required this.id, required this.title, required this.price, this.rawPrice, this.available = true});
   final String id;
   final String title;
   final String price;
   final double? rawPrice;
+
+  /// false, solange der Store das Produkt nicht geliefert hat. Der Preis ist dann der hinterlegte Richtpreis.
+  final bool available;
 }
 
 class PremiumState {
@@ -25,6 +29,8 @@ class PremiumState {
     this.storeAvailable = false,
     this.busy = false,
     this.message,
+    this.messageIsError = false,
+    this.messageSeq = 0,
   });
 
   final bool isPro;
@@ -37,6 +43,12 @@ class PremiumState {
   final bool busy;
   final String? message;
 
+  /// true: [message] beschreibt einen Fehler (z. B. Kauf nicht möglich) und wird als Dialog gezeigt.
+  final bool messageIsError;
+
+  /// Zählt jede neue Meldung hoch, damit auch dieselbe Meldung bei erneutem Tippen wieder erscheint.
+  final int messageSeq;
+
   PremiumState copyWith({
     bool? isPro,
     DateTime? expiresAt,
@@ -45,6 +57,7 @@ class PremiumState {
     bool? storeAvailable,
     bool? busy,
     String? message,
+    bool? messageIsError,
     bool clearMessage = false,
   }) =>
       PremiumState(
@@ -55,7 +68,52 @@ class PremiumState {
         storeAvailable: storeAvailable ?? this.storeAvailable,
         busy: busy ?? this.busy,
         message: clearMessage ? null : (message ?? this.message),
+        messageIsError: message != null ? (messageIsError ?? false) : (clearMessage ? false : this.messageIsError),
+        messageSeq: message != null ? messageSeq + 1 : messageSeq,
       );
+
+  /// Neue Fehlermeldung, die die Kaufseite als Dialog zeigt.
+  PremiumState withError(String text) => copyWith(busy: false, message: text, messageIsError: true);
+}
+
+/// Name des Stores der laufenden Plattform, für Meldungen.
+String get storeName =>
+    (!kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS))
+        ? 'App Store'
+        : 'Google Play';
+
+/// Verständlicher Text, wenn der Store ein Produkt nicht liefert.
+@visibleForTesting
+String productUnavailableText(String productId, {required bool storeReachable}) {
+  if (!storeReachable) {
+    return '$storeName ist gerade nicht erreichbar. Bitte prüfe die Internetverbindung und ob du bei '
+        '$storeName angemeldet bist, und versuche es dann noch einmal.';
+  }
+  return '„${_titleFor(productId)}“ kann im Moment nicht gekauft werden, weil $storeName das Angebot noch nicht '
+      'bereitstellt. Es wurde nichts abgebucht. Bitte versuche es später noch einmal.';
+}
+
+/// Verständlicher Text für einen fehlgeschlagenen Kauf. [detail] ist die technische Meldung des Stores.
+@visibleForTesting
+String purchaseErrorText(String? code, String? detail) {
+  final raw = '${code ?? ''} ${detail ?? ''}'.toLowerCase();
+  bool has(List<String> words) => words.any(raw.contains);
+  if (has(['alreadyowned', 'already_owned'])) {
+    return 'Du hast Pro bereits gekauft. Tippe auf „Käufe wiederherstellen“, um es freizuschalten.';
+  }
+  if (has(['network', 'serviceunavailable', 'service_unavailable', 'servicedisconnected', 'timeout', 'offline'])) {
+    return 'Keine Verbindung zu $storeName. Bitte prüfe die Internetverbindung und versuche es noch einmal.';
+  }
+  if (has(['billingunavailable', 'notallowed', 'not_allowed', 'not allowed'])) {
+    return 'Käufe sind auf diesem Gerät gerade nicht möglich, zum Beispiel wegen Bildschirmzeit oder Jugendschutz. '
+        'Bitte prüfe die Einstellungen des Geräts.';
+  }
+  if (has(['duplicate', 'pending'])) {
+    return 'Ein früherer Kauf ist noch nicht abgeschlossen. Bitte warte kurz und versuche es dann noch einmal.';
+  }
+  final info = [code, detail].whereType<String>().where((t) => t.trim().isNotEmpty).join(': ');
+  return 'Der Kauf konnte nicht abgeschlossen werden. Bitte versuche es später noch einmal.'
+      '${info.isEmpty ? '' : '\n\nMeldung von $storeName: $info'}';
 }
 
 /// Kauf-Abwicklung. Tauschbar, damit Tests und die Web-Vorschau ohne Store laufen.
@@ -110,43 +168,77 @@ class StorePremiumBackend implements PremiumBackend {
   @override
   Future<void> init() async {
     await _loadCached();
-    final available = await _iap.isAvailable();
-    _emit(_state.copyWith(storeAvailable: available, plans: _fallbackPlans()));
-    if (!available) return;
-    _sub = _iap.purchaseStream.listen(_onPurchases, onError: (Object e) {
-      _emit(_state.copyWith(busy: false, message: 'Kauf fehlgeschlagen: $e'));
+    _emit(_state.copyWith(plans: _fallbackPlans(available: false)));
+    if (await _connect()) {
+      // Abos bei jedem Start still wiederherstellen, um Verlängerungen zu erkennen.
+      // Fehler (z. B. offline) ignorieren: dann gilt der zwischengespeicherte Stand.
+      unawaited(_iap.restorePurchases().catchError((Object _) {}));
+    }
+  }
+
+  /// Verbindet mit dem Store und lädt die Produkte. Gibt zurück, ob der Store erreichbar ist.
+  /// Läuft beim Start und noch einmal beim Kauf, falls ein Produkt fehlt.
+  Future<bool> _connect() async {
+    bool available;
+    try {
+      available = await _iap.isAvailable();
+    } catch (_) {
+      available = false;
+    }
+    _emit(_state.copyWith(storeAvailable: available));
+    if (!available) return false;
+    _sub ??= _iap.purchaseStream.listen(_onPurchases, onError: (Object e) {
+      _emit(_state.withError(_errorTextFor(e)));
     });
-    final resp = await _iap.queryProductDetails(ProProducts.all);
-    for (final p in resp.productDetails) {
-      final existing = _products[p.id];
-      if (existing == null || _preferOffer(p, existing)) _products[p.id] = p;
+    try {
+      final resp = await _iap.queryProductDetails(ProProducts.all);
+      for (final p in resp.productDetails) {
+        final existing = _products[p.id];
+        if (existing == null || _preferOffer(p, existing)) _products[p.id] = p;
+      }
+    } catch (_) {
+      // Bleibt bei den Richtpreisen; der Kauf meldet dann verständlich, dass das Angebot fehlt.
     }
-    if (_products.isNotEmpty) {
-      _emit(_state.copyWith(plans: [
-        for (final id in [ProProducts.yearly, ProProducts.monthly, ProProducts.lifetime])
-          if (_products[id] != null)
-            ProPlan(id: id, title: _titleFor(id), price: _basePrice(_products[id]!).$1, rawPrice: _basePrice(_products[id]!).$2),
-      ]));
-    }
-    // Abos bei jedem Start still wiederherstellen, um Verlängerungen zu erkennen.
-    // Fehler (z. B. offline) ignorieren: dann gilt der zwischengespeicherte Stand.
-    unawaited(_iap.restorePurchases().catchError((Object _) {}));
+    final fallback = {for (final p in _fallbackPlans(available: false)) p.id: p};
+    _emit(_state.copyWith(plans: [
+      for (final id in [ProProducts.yearly, ProProducts.monthly, ProProducts.lifetime])
+        if (_products[id] case final product?)
+          ProPlan(id: id, title: _titleFor(id), price: _basePrice(product).$1, rawPrice: _basePrice(product).$2)
+        else
+          fallback[id]!,
+    ]));
+    return true;
   }
 
   @override
   Future<void> buy(String productId) async {
-    final product = _products[productId];
+    var product = _products[productId];
     if (product == null) {
-      _emit(_state.copyWith(message: 'Produkt ist im Store noch nicht verfügbar.'));
-      return;
+      // Vielleicht war der Store beim Start nicht erreichbar oder das Angebot noch nicht freigegeben: neu laden.
+      _emit(_state.copyWith(busy: true, clearMessage: true));
+      final reachable = await _connect();
+      product = _products[productId];
+      if (product == null) {
+        _emit(_state.withError(productUnavailableText(productId, storeReachable: reachable)));
+        return;
+      }
     }
     _emit(_state.copyWith(busy: true, clearMessage: true));
     try {
-      await _iap.buyNonConsumable(purchaseParam: _purchaseParam(product));
+      final started = await _iap.buyNonConsumable(purchaseParam: _purchaseParam(product));
+      if (!started) {
+        _emit(_state.withError('Der Kauf konnte nicht gestartet werden. Bitte versuche es später noch einmal.'));
+      }
     } catch (e) {
-      _emit(_state.copyWith(busy: false, message: 'Kauf fehlgeschlagen: $e'));
+      _emit(_state.withError(_errorTextFor(e)));
     }
   }
+
+  static String _errorTextFor(Object e) => switch (e) {
+        PlatformException(:final code, :final message) => purchaseErrorText(code, message),
+        IAPError(:final code, :final message) => purchaseErrorText(code, message),
+        _ => purchaseErrorText(null, e.toString()),
+      };
 
   PurchaseParam _purchaseParam(ProductDetails product) {
     if (product is! GooglePlayProductDetails) return PurchaseParam(productDetails: product);
@@ -202,7 +294,7 @@ class StorePremiumBackend implements PremiumBackend {
     try {
       await _iap.restorePurchases();
     } catch (e) {
-      _emit(_state.copyWith(busy: false, message: 'Wiederherstellen fehlgeschlagen. Bitte später erneut versuchen.'));
+      _emit(_state.withError('Wiederherstellen fehlgeschlagen. Bitte prüfe die Internetverbindung und versuche es später noch einmal.'));
       return;
     }
     Future<void>.delayed(const Duration(seconds: 8), () {
@@ -235,7 +327,7 @@ class StorePremiumBackend implements PremiumBackend {
         continue;
       }
       if (p.status == PurchaseStatus.error) {
-        _emit(_state.copyWith(busy: false, message: p.error?.message ?? 'Kauf fehlgeschlagen'));
+        _emit(_state.withError(purchaseErrorText(p.error?.code, p.error?.message)));
       }
       if (p.status == PurchaseStatus.canceled) {
         _emit(_state.copyWith(busy: false));
@@ -319,6 +411,8 @@ PremiumState androidEntitlementFromRestore(PremiumState current, Iterable<String
       plans: current.plans,
       storeAvailable: current.storeAvailable,
       message: current.message,
+      messageIsError: current.messageIsError,
+      messageSeq: current.messageSeq,
     );
   }
   final sub = [ProProducts.yearly, ProProducts.monthly].where(owned.contains).firstOrNull;
@@ -329,6 +423,8 @@ PremiumState androidEntitlementFromRestore(PremiumState current, Iterable<String
     plans: current.plans,
     storeAvailable: current.storeAvailable,
     message: current.busy && sub == null ? 'Keine aktiven Käufe gefunden.' : current.message,
+    messageIsError: current.busy && sub == null ? false : current.messageIsError,
+    messageSeq: current.busy && sub == null ? current.messageSeq + 1 : current.messageSeq,
   );
 }
 
@@ -376,13 +472,14 @@ String _titleFor(String id) => switch (id) {
       _ => id,
     };
 
-List<ProPlan> _fallbackPlans() => [
+List<ProPlan> _fallbackPlans({bool available = true}) => [
       for (final id in [ProProducts.yearly, ProProducts.monthly, ProProducts.lifetime])
         ProPlan(
           id: id,
           title: _titleFor(id),
           price: ProProducts.fallbackPrices[id]!,
           rawPrice: double.tryParse(ProProducts.fallbackPrices[id]!.replaceAll(RegExp(r'[^0-9,]'), '').replaceAll(',', '.')),
+          available: available,
         ),
     ];
 
