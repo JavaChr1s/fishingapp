@@ -15,13 +15,14 @@ on:
   workflow_dispatch:
     inputs:
       track:
-        description: "Upload zu Google Play (braucht PLAY_SERVICE_ACCOUNT_JSON). „none“ = nur AAB als Download."
+        description: "Upload zu Google Play (braucht PLAY_SERVICE_ACCOUNT_JSON). „none“ = nur AAB als Download, „internal+alpha“ = interner und geschlossener Test."
         type: choice
         default: none
         options:
           - none
           - internal
           - alpha
+          - internal+alpha
       status:
         description: "Status der Version in der Play Console (draft = erst in der Console freigeben)"
         type: choice
@@ -114,5 +115,18 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: de.fangfuchs
           releaseFiles: build/app/outputs/bundle/release/app-release.aab
-          track: ${{ inputs.track }}
+          track: ${{ inputs.track == 'internal+alpha' && 'internal' || inputs.track }}
           status: ${{ inputs.status }}
+
+      - name: Auch in den geschlossenen Test
+        if: inputs.track == 'internal+alpha'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PACKAGE_NAME: de.fangfuchs
+          VERSION_CODE: ${{ github.run_number }}
+          TRACK: alpha
+          STATUS: ${{ inputs.status }}
+        run: |
+          python3 -m venv /tmp/play
+          /tmp/play/bin/pip install --quiet google-auth requests
+          /tmp/play/bin/python tool/android/play_add_to_track.py

@@ -50,7 +50,7 @@ Play Console → Nutzer und Berechtigungen → Nutzer einladen (E-Mail des Diens
 2. **Ersten Build von Hand hochladen**: Die Play-API nimmt erst Uploads an, wenn es schon einen gibt.
    Workflow mit `track: none` starten, `app-release.aab` aus den Artefakten laden und unter
    Test und Release → Interner Test → Neuer Release hochladen.
-3. Ab dann kann der Workflow mit `track: internal` (interner Test) oder `alpha` (geschlossener Test)
+3. Ab dann kann der Workflow mit `track: internal` (interner Test) oder `alpha` (geschlossener Test) oder `internal+alpha` (beide; lädt einmal in den internen Test und hängt dieselbe Version per `tool/android/play_add_to_track.py` an den geschlossenen Test)
    direkt hochladen. Status `draft` = in der Console noch auf „Release starten“ drücken.
 
 ## 4. Pro-Käufe in Google Play
