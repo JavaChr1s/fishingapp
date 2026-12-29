@@ -10,6 +10,10 @@ class AppInfo {
   static const termsUrlGooglePlay = 'https://play.google.com/intl/de_de/about/play-terms/';
   static const packageName = 'de.fangfuchs';
 
+  /// Seiten der Stores zum Einlösen von Angebots- bzw. Aktionscodes.
+  static const redeemUrlApple = 'https://apps.apple.com/redeem';
+  static const redeemUrlGooglePlay = 'https://play.google.com/redeem';
+
   /// Nutzungsbedingungen des Stores, über den gekauft wird.
   static String termsUrlFor(TargetPlatform platform) =>
       platform == TargetPlatform.android ? termsUrlGooglePlay : termsUrlApple;

@@ -193,6 +193,8 @@ class PremiumNotifier extends Notifier<PremiumState> {
 
   Future<void> buy(String productId) => ref.read(premiumBackendProvider).buy(productId);
   Future<void> restore() => ref.read(premiumBackendProvider).restore();
+  Future<void> refresh() => ref.read(premiumBackendProvider).refresh();
+  Future<void> redeemCode() => ref.read(premiumBackendProvider).redeemCode();
 }
 
 final isProProvider = Provider<bool>((ref) => ref.watch(premiumProvider).isPro);

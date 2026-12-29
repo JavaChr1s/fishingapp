@@ -5,7 +5,9 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart' show ReplacementMode;
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
+import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_info.dart';
 
@@ -123,20 +125,35 @@ abstract class PremiumBackend {
   Future<void> init();
   Future<void> buy(String productId);
   Future<void> restore();
+
+  /// Gleicht den Pro-Status still mit dem Store ab, z. B. nach der Rückkehr in die App.
+  /// So wirkt ein Code, der im App Store oder bei Google Play eingelöst wurde, ohne Neustart.
+  Future<void> refresh();
+
+  /// Öffnet das Einlösen eines Angebotscodes (Apple) bzw. Aktionscodes (Google Play).
+  Future<void> redeemCode();
   void dispose();
 }
 
 /// Abwicklung über App Store / Google Play mit dem offiziellen `in_app_purchase`-Plugin.
 ///
-/// Hinweis: Ohne eigenen Server wird die Laufzeit von Abos auf iOS aus dem letzten
-/// Transaktionsdatum geschätzt. Google Play liefert beim Wiederherstellen dagegen
+/// Hinweis: Auf iOS gilt das Ablaufdatum, das Apple mit der Transaktion liefert. Das ist wichtig
+/// für Angebotscodes, deren Gratis-Zeit vom normalen Abo-Zeitraum abweicht. Google Play liefert beim Wiederherstellen dagegen
 /// genau die Käufe, die gerade gültig sind; auf Android ist dieser Abgleich bei
 /// jedem Start deshalb maßgeblich (siehe [androidEntitlementFromRestore]).
 /// Für den Produktivbetrieb empfiehlt sich Server-seitige Belegprüfung
 /// (z. B. RevenueCat), siehe docs/MONETARISIERUNG.md.
 class StorePremiumBackend implements PremiumBackend {
-  StorePremiumBackend({InAppPurchase? iap, bool? android})
-      : _iap = iap ?? InAppPurchase.instance,
+  StorePremiumBackend({
+    InAppPurchase? iap,
+    bool? android,
+    Future<void> Function()? showRedeemSheet,
+    Future<void> Function()? syncStore,
+    Future<bool> Function(Uri url)? openUrl,
+  })  : _iap = iap ?? InAppPurchase.instance,
+        _showRedeemSheet = showRedeemSheet ?? _appleRedeemSheet,
+        _syncStore = syncStore ?? _appleSync,
+        _openUrl = openUrl ?? ((url) => launchUrl(url, mode: LaunchMode.externalApplication)),
         _android = android ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
 
   final InAppPurchase _iap;
@@ -145,6 +162,20 @@ class StorePremiumBackend implements PremiumBackend {
   PremiumState _state = const PremiumState();
   final Map<String, ProductDetails> _products = {};
   final bool _android;
+  final Future<void> Function() _showRedeemSheet;
+  final Future<void> Function() _syncStore;
+  final Future<bool> Function(Uri url) _openUrl;
+
+  /// Läuft gerade „Käufe wiederherstellen“? Nur dann wird gemeldet, dass nichts gefunden wurde.
+  bool _restoring = false;
+
+  /// iOS: Wurde bei diesem Wiederherstellen schon ausdrücklich mit dem App Store abgeglichen?
+  bool _synced = false;
+
+  static InAppPurchaseStoreKitPlatformAddition get _apple =>
+      InAppPurchase.instance.getPlatformAddition<InAppPurchaseStoreKitPlatformAddition>();
+  static Future<void> _appleRedeemSheet() => _apple.presentCodeRedemptionSheet();
+  static Future<void> _appleSync() => _apple.sync();
 
   /// Android: das laufende Abo, nötig für den Wechsel Monat ↔ Jahr ohne Doppelabo.
   GooglePlayPurchaseDetails? _androidSubscription;
@@ -154,6 +185,9 @@ class StorePremiumBackend implements PremiumBackend {
   /// Android: so lange gilt ein bestätigtes Abo ohne erneuten Abgleich mit Google Play,
   /// z. B. wenn die App offline gestartet wird.
   static const androidOfflineGrace = Duration(days: 14);
+
+  /// iOS: Kulanz für verspätete Verlängerungen und Offline-Starts.
+  static const appleGrace = Duration(days: 3);
 
   @override
   Stream<PremiumState> get updates => _controller.stream;
@@ -289,19 +323,80 @@ class StorePremiumBackend implements PremiumBackend {
   }
 
   @override
+  Future<void> refresh() async {
+    // Während eines Kaufs nicht dazwischenfunken: Der Kauf-Dialog von Google Play löst selbst eine Rückkehr aus.
+    if (_state.busy) return;
+    try {
+      if (_sub == null && !await _connect()) return;
+      await _iap.restorePurchases();
+    } catch (_) {
+      // Offline o. Ä.: Der gespeicherte Stand gilt weiter.
+    }
+  }
+
+  @override
+  Future<void> redeemCode() async {
+    if (_android) {
+      if (!await _tryOpen(AppInfo.redeemUrlGooglePlay)) {
+        _emit(_state.withError('Google Play konnte nicht geöffnet werden. Du kannst den Code auch direkt in der '
+            'Play-Store-App unter „Zahlungen und Abos“ einlösen.'));
+      }
+      return; // Der Abgleich läuft bei der Rückkehr in die App.
+    }
+    try {
+      await _showRedeemSheet();
+    } catch (_) {
+      // Vor iOS 16 gibt es den Dialog nicht: dann im App Store einlösen.
+      if (!await _tryOpen(AppInfo.redeemUrlApple)) {
+        _emit(_state.withError('Das Einlösen konnte nicht geöffnet werden. Du kannst den Code auch direkt im '
+            'App Store einlösen: auf dein Profilbild tippen, dann „Karte oder Code einlösen“.'));
+      }
+      return;
+    }
+    await refresh();
+  }
+
+  Future<bool> _tryOpen(String url) async {
+    try {
+      return await _openUrl(Uri.parse(url));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
   Future<void> restore() async {
+    _restoring = true;
+    _synced = false;
     _emit(_state.copyWith(busy: true, clearMessage: true));
     try {
       await _iap.restorePurchases();
     } catch (e) {
+      _restoring = false;
       _emit(_state.withError('Wiederherstellen fehlgeschlagen. Bitte prüfe die Internetverbindung und versuche es später noch einmal.'));
       return;
     }
     Future<void>.delayed(const Duration(seconds: 8), () {
-      if (_state.busy) {
-        _emit(_state.copyWith(busy: false, message: _state.isPro ? null : 'Keine aktiven Käufe gefunden.'));
-      }
+      // Läuft der Abgleich mit dem App Store, gibt der Nutzer vielleicht gerade sein Passwort ein.
+      if (_restoring && !_synced && _state.busy) _finishEmptyRestore();
     });
+  }
+
+  /// iOS: Das Gerät kennt keine Käufe. Einmal ausdrücklich mit dem App Store abgleichen
+  /// (Apple fragt dabei eventuell nach der Anmeldung) und noch einmal nachsehen.
+  Future<void> _syncAndRestore() async {
+    try {
+      await _syncStore();
+      await _iap.restorePurchases();
+    } catch (_) {
+      // Abgebrochen oder offline.
+      _finishEmptyRestore();
+    }
+  }
+
+  void _finishEmptyRestore() {
+    _restoring = false;
+    _emit(_state.copyWith(busy: false, message: _state.isPro ? null : 'Keine aktiven Käufe gefunden.'));
   }
 
   Future<void> _onPurchases(List<PurchaseDetails> list) async {
@@ -314,13 +409,32 @@ class StorePremiumBackend implements PremiumBackend {
       for (final p in list) {
         if (p.pendingCompletePurchase) await _iap.completePurchase(p);
       }
-      _emit(androidEntitlementFromRestore(_state, list.map((p) => p.productID), DateTime.now()));
+      // „Nichts gefunden“ nur melden, wenn der Nutzer selbst wiederherstellt; ein laufender Kauf bleibt beschäftigt.
+      final purchasing = _state.busy && !_restoring;
+      final next = androidEntitlementFromRestore(
+          purchasing ? _state.copyWith(busy: false) : _state, list.map((p) => p.productID), DateTime.now());
+      _restoring = false;
+      _emit(purchasing ? next.copyWith(busy: true) : next);
       await _saveCached();
       return;
     }
-    DateTime? bestExpiry = _state.expiresAt;
-    var lifetime = _state.isPro && _state.expiresAt == null && _state.activeProductId == ProProducts.lifetime;
-    String? active = _state.activeProductId;
+    if (list.isEmpty) {
+      // iOS: Das Gerät kennt keine gültigen Käufe. Abos laufen über ihr Ablaufdatum aus.
+      if (!_restoring) return;
+      if (_state.isPro || _synced) {
+        _finishEmptyRestore();
+      } else {
+        _synced = true;
+        await _syncAndRestore();
+      }
+      return;
+    }
+    // iOS: Eine Wiederherstellung enthält genau die gültigen Käufe mit ihrem echten Ablaufdatum
+    // und ersetzt deshalb den gespeicherten Stand.
+    final authoritative = !_android && list.every((p) => p.status == PurchaseStatus.restored);
+    var lifetime = !authoritative && _state.isPro && _state.activeProductId == ProProducts.lifetime;
+    DateTime? bestExpiry = authoritative ? null : _state.expiresAt;
+    String? active = authoritative ? null : _state.activeProductId;
     for (final p in list) {
       if (p.status == PurchaseStatus.pending) {
         _emit(_state.copyWith(busy: true));
@@ -343,11 +457,7 @@ class StorePremiumBackend implements PremiumBackend {
           if (bestExpiry == null || expiry.isAfter(bestExpiry)) bestExpiry = expiry;
           if (!lifetime) active = p.productID;
         } else {
-          final ms = int.tryParse(p.transactionDate ?? '');
-          final date = ms == null ? DateTime.now() : DateTime.fromMillisecondsSinceEpoch(ms);
-          final period = p.productID == ProProducts.yearly ? const Duration(days: 366) : const Duration(days: 31);
-          // 3 Tage Kulanz für verspätete Verlängerungen
-          final expiry = date.add(period).add(const Duration(days: 3));
+          final expiry = appleExpiry(p, DateTime.now());
           if (bestExpiry == null || expiry.isAfter(bestExpiry)) {
             bestExpiry = expiry;
             if (!lifetime) active = p.productID;
@@ -357,11 +467,17 @@ class StorePremiumBackend implements PremiumBackend {
       if (p.pendingCompletePurchase) await _iap.completePurchase(p);
     }
     final isPro = lifetime || (bestExpiry != null && bestExpiry.isAfter(DateTime.now()));
-    _emit(_state.copyWith(
+    _restoring = false;
+    // Nicht über copyWith: Beim Einmalkauf muss das Ablaufdatum eines früheren Abos verschwinden.
+    _emit(PremiumState(
       isPro: isPro,
       expiresAt: lifetime ? null : bestExpiry,
       activeProductId: active,
-      busy: false,
+      plans: _state.plans,
+      storeAvailable: _state.storeAvailable,
+      message: _state.message,
+      messageIsError: _state.messageIsError,
+      messageSeq: _state.messageSeq,
     ));
     await _saveCached();
   }
@@ -395,6 +511,24 @@ class StorePremiumBackend implements PremiumBackend {
     _sub?.cancel();
     _controller.close();
   }
+}
+
+/// iOS: bis wann ein Abo gilt, einschließlich Kulanz.
+///
+/// Maßgeblich ist das Ablaufdatum von Apple. Bei Angebotscodes kann es stark vom normalen Zeitraum
+/// abweichen, z. B. sechs Monate gratis auf das Monatsabo. Nur ohne dieses Datum wird geschätzt.
+@visibleForTesting
+DateTime appleExpiry(PurchaseDetails p, DateTime now) {
+  DateTime? parse(String? ms) => switch (int.tryParse(ms ?? '')) {
+        final v? => DateTime.fromMillisecondsSinceEpoch(v),
+        null => null,
+      };
+  var end = p is SK2PurchaseDetails ? parse(p.expirationDate) : null;
+  end ??= (parse(p.transactionDate) ?? now)
+      .add(p.productID == ProProducts.yearly ? const Duration(days: 366) : const Duration(days: 31));
+  // Apple listet ein Abo auch nach dem Datum noch als gültig, wenn eine Zahlung nachgeholt wird.
+  if (p.status == PurchaseStatus.restored && end.isBefore(now)) end = now;
+  return end.add(StorePremiumBackend.appleGrace);
 }
 
 /// Pro-Status nach einer Wiederherstellung über Google Play.
@@ -460,6 +594,12 @@ class DemoPremiumBackend implements PremiumBackend {
 
   @override
   Future<void> restore() async => _emit(_state.copyWith(message: 'Vorschau: nichts wiederherzustellen.'));
+
+  @override
+  Future<void> refresh() async {}
+
+  @override
+  Future<void> redeemCode() async => _emit(_state.copyWith(message: 'Vorschau: Codes lassen sich nur in der App einlösen.'));
 
   @override
   void dispose() => _controller.close();
