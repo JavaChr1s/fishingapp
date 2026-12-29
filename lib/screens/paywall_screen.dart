@@ -171,6 +171,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
               selected: _selected,
               onBuy: () => ref.read(premiumProvider.notifier).buy(_selected),
               onRestore: () => ref.read(premiumProvider.notifier).restore(),
+              onRedeem: () => ref.read(premiumProvider.notifier).redeemCode(),
             ),
           ),
         ],
@@ -239,7 +240,7 @@ class _Header extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 isPro
-                    ? (expiresAt == null ? 'Lebenslang freigeschaltet.' : 'Aktiv bis ca. ${Fmt.date(expiresAt!)} (verlängert sich automatisch).')
+                    ? (expiresAt == null ? 'Lebenslang freigeschaltet.' : 'Aktiv bis ca. ${Fmt.date(expiresAt!)} (Abos verlängern sich, bis du sie kündigst).')
                     : 'Alle Bundesländer, deine Fangmuster, 7-Tage-Prognose, Dokumente und Export – '
                         'für weniger als eine Packung Gummifische im Jahr.',
                 style: theme.textTheme.bodyLarge?.copyWith(color: Colors.white.withValues(alpha: 0.92)),
@@ -326,6 +327,7 @@ class _BottomBar extends StatelessWidget {
     required this.selected,
     required this.onBuy,
     required this.onRestore,
+    required this.onRedeem,
     this.activeProductId,
   });
   final bool isPro;
@@ -334,6 +336,7 @@ class _BottomBar extends StatelessWidget {
   final String selected;
   final VoidCallback onBuy;
   final VoidCallback onRestore;
+  final VoidCallback onRedeem;
 
   @override
   Widget build(BuildContext context) {
@@ -380,6 +383,8 @@ class _BottomBar extends StatelessWidget {
                 alignment: WrapAlignment.center,
                 children: [
                   TextButton(onPressed: busy ? null : onRestore, child: const Text('Käufe wiederherstellen')),
+                  if (activeProductId != ProProducts.lifetime)
+                    TextButton(onPressed: busy ? null : onRedeem, child: const Text('Code einlösen')),
                   if (isPro &&
                       !kIsWeb &&
                       defaultTargetPlatform == TargetPlatform.android &&

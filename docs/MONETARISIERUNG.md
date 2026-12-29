@@ -57,6 +57,14 @@ Apple und Google nehmen 15 % im „Small Business Program“ (bis 1 Mio. $ Umsat
 ## Technik Kaufabwicklung
 
 - `in_app_purchase` (Apple StoreKit / Google Play Billing) ist eingebaut, inkl. Wiederherstellen.
-- Abo-Laufzeit wird derzeit lokal geschätzt. **Für den Live-Betrieb empfehlen wir RevenueCat**
+- Abo-Laufzeit: auf iOS das Ablaufdatum aus der Apple-Transaktion, auf Android die gerade gültigen Käufe. **Für den Live-Betrieb empfehlen wir RevenueCat**
   (bis 2.500 $ Monatsumsatz kostenlos): serverseitige Belegprüfung, Kündigungen, Rabatte, A/B-Tests der Paywall.
 - In der Web-Vorschau und unter Linux wird Pro nur simuliert (`DemoPremiumBackend`).
+
+## Pro verschenken (Freunde, Influencer)
+
+- **Apple:** Angebotscodes in App Store Connect, für Lifetime unter „In-App-Käufe“, für Abos unter „Abonnements“.
+  Voraussetzung: App veröffentlicht, Produkt genehmigt. Einmalcodes gibt es ab 500 Stück, höchstens 6 Monate gültig.
+- **Google Play:** Play Console → Mit Google Play monetarisieren → Aktionscodes.
+- Die App erkennt eingelöste Codes beim Start, bei der Rückkehr in die App, laufend über den Kauf-Stream
+  und über „Käufe wiederherstellen“. Auf der Pro-Seite gibt es außerdem „Code einlösen“.

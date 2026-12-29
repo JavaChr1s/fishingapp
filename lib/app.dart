@@ -91,6 +91,8 @@ class _AppShellState extends ConsumerState<AppShell> {
         // (die App kann tagelang im Hintergrund liegen, der Angler ist inzwischen woanders).
         ref.read(locationProvider.notifier).fresh(maxAge: const Duration(minutes: 2));
         _startLocationTimer();
+        // Vielleicht wurde inzwischen im Store ein Code eingelöst oder ein Abo beendet.
+        unawaited(ref.read(premiumProvider.notifier).refresh());
         if (ref.read(settingsProvider).cloudSync) ref.read(syncControllerProvider.notifier).schedule(const Duration(seconds: 1));
       },
     );
