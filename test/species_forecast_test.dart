@@ -71,6 +71,21 @@ void main() {
       expect([for (final h in b.hours) h.score], [for (final h in a.hours) h.score]);
     });
 
+    test('Beste Stunde ab jetzt und Gewitterwarnung', () {
+      final day = DateTime(2026, 8, 1);
+      final w = WeatherForecast([
+        for (var h = 0; h < 24; h++)
+          WeatherSnapshot(time: DateTime(2026, 8, 1, h), icon: h == 10 ? 'thunderstorm' : 'cloudy'),
+      ]);
+      final r = f.forecast(day, berlin.$1, berlin.$2, weather: w);
+      final best = r.bestHour(fromHour: 15);
+      expect(best.time.hour, greaterThanOrEqualTo(15));
+      expect(r.hours.skip(15).every((h) => h.score <= best.score), isTrue);
+      expect(r.bestHour(fromHour: 23).time.hour, 23);
+      expect(r.hasThunderstorm(), isTrue);
+      expect(r.hasThunderstorm(fromHour: 15), isFalse);
+    });
+
     test('Eigene Fangzeiten: Spitzenstunden ab fünf Fängen', () {
       expect(personalPeakHours([DateTime(2026, 1, 1, 6)]), isEmpty);
       final peaks = personalPeakHours([
