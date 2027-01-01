@@ -431,12 +431,27 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Beißprognose'));
     await tester.pumpAndSettle();
-    expect(find.text('Sonne & Mond'), findsOneWidget);
+    expect(find.text('Chancen je Stunde'), findsOneWidget);
     // Prognose je Fischart: Chip der Lieblingsart zeigt ihren Tageswert.
     await tester.tap(find.textContaining('Hecht '));
     await tester.pumpAndSettle();
     expect(find.textContaining('Hecht · '), findsOneWidget);
     expect(find.textContaining('Für Hecht zählen zusätzlich'), findsOneWidget);
+    // Klartext, aufklappbare Faktoren und Anleitung.
+    expect(find.textContaining('Beste Zeit ab jetzt: '), findsOneWidget);
+    expect(find.textContaining('Mit diesem Wert startet'), findsNothing);
+    await tester.ensureVisible(find.text('Grundwert'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Grundwert'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Mit diesem Wert startet'), findsOneWidget);
+    await tester.tap(find.byTooltip('So funktioniert der Beißindex'));
+    await tester.pumpAndSettle();
+    expect(find.text('Der Tageswert'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    Navigator.of(tester.element(find.text('Der Tageswert'))).pop();
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.text('Sonne & Mond'), find.byType(ListView).first, const Offset(0, -200));
     Navigator.of(tester.element(find.text('Sonne & Mond'))).pop();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dokumente'));

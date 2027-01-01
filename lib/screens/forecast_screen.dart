@@ -65,6 +65,18 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
     await _selectSpecies(id, isPro);
   }
 
+  /// Bester der kommenden Tage, wenn er spürbar über [score] liegt, sonst `null`.
+  (String, int)? _clearlyBetterDay(DateTime today, int score) {
+    var bestOffset = _dayOffset, bestScore = score;
+    for (var i = 1; i < 7; i++) {
+      final s = _forecastFor(today.add(Duration(days: i))).dayScore;
+      if (s > bestScore) (bestOffset, bestScore) = (i, s);
+    }
+    if (bestScore - score < 8) return null;
+    final name = Fmt.dayLong(today.add(Duration(days: bestOffset))).split(',').first;
+    return (name, bestScore);
+  }
+
   @override
   Widget build(BuildContext context) {
     final now = ref.watch(clockProvider)();
@@ -81,9 +93,22 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
     final hour = _selectedHour ??
         (_dayOffset == 0 ? now.hour : forecast.hours.reduce((a, b) => a.score >= b.score ? a : b).time.hour);
     final selected = forecast.hours[hour];
+    // Für heute zählen nur noch die Stunden, die nicht vorbei sind.
+    final fromHour = _dayOffset == 0 ? now.hour : 0;
+    final best = forecast.bestHour(fromHour: fromHour);
+    final betterDay = isPro ? _clearlyBetterDay(today, forecast.dayScore) : null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Beißprognose')),
+      appBar: AppBar(
+        title: const Text('Beißprognose'),
+        actions: [
+          IconButton(
+            tooltip: 'So funktioniert der Beißindex',
+            icon: const Icon(Icons.help_outline_rounded),
+            onPressed: () => showBiteIndexGuide(context),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
         children: [
@@ -199,7 +224,23 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                     ScoreGauge(score: forecast.dayScore, size: 90),
                   ],
                 ),
+                const SizedBox(height: 12),
+                _Verdict(
+                  text: BiteForecast.rating(best.score) != BiteForecast.rating(forecast.dayScore) &&
+                          best.score < forecast.dayScore &&
+                          fromHour > 0
+                      ? 'Die besten Stunden von heute sind schon vorbei.'
+                      : BiteForecast.verdict(forecast.dayScore),
+                  best: best,
+                  today: _dayOffset == 0,
+                  betterDay: betterDay,
+                  thunderstorm: forecast.hasThunderstorm(fromHour: fromHour),
+                ),
                 const SizedBox(height: 16),
+                Text('Chancen je Stunde', style: theme.textTheme.titleSmall),
+                Text('Je höher der Balken, desto besser. Tippe auf einen Balken, um zu sehen, wie sein Wert entsteht.',
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                const SizedBox(height: 8),
                 SizedBox(
                   height: 160,
                   child: BarChart(
@@ -237,19 +278,23 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                               toY: h.score.toDouble(),
                               width: 8,
                               borderRadius: BorderRadius.circular(4),
-                              color: h.time.hour == hour ? AppColors.coral : _scoreColor(h.score).withValues(alpha: 0.75),
+                              color: _scoreColor(h.score).withValues(alpha: h.time.hour == hour ? 1 : 0.4),
                             ),
                           ]),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
+                const _ColorLegend(),
+                const SizedBox(height: 14),
                 Text('${selected.time.hour}:00 – ${selected.time.hour + 1}:00 Uhr · Wert ${selected.score}',
                     style: theme.textTheme.titleSmall),
+                Text('So setzt sich der Wert zusammen. Tippe auf eine Zeile für die Erklärung.',
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 const SizedBox(height: 6),
-                const _FactorRow(label: 'Grundwert', points: 30),
-                for (final f in selected.factors) _FactorRow(label: f.label, points: f.points),
+                const _FactorRow(BiteFactor(BiteFactorKind.base, 'Grundwert', BiteForecaster.baseScore)),
+                for (final f in selected.factors) _FactorRow(f, key: ValueKey((f.kind, f.label))),
                 const SizedBox(height: 8),
                 Text(
                   forecast.species == null
@@ -259,6 +304,12 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                           '(Lufttemperatur als Näherung fürs Wasser). Ab fünf eigenen Fängen dieser Art fließen '
                           'deine Fangzeiten mit ein. Schonzeiten und Mindestmaße prüft die App getrennt.',
                   style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 4),
+                TextButton.icon(
+                  onPressed: () => showBiteIndexGuide(context),
+                  icon: const Icon(Icons.help_outline_rounded, size: 18),
+                  label: const Text('So funktioniert der Beißindex'),
                 ),
               ],
             ),
@@ -284,33 +335,189 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
   }
 }
 
+/// Farben passend zu [BiteForecast.rating]: grün ab „Gut“, gelb „Mittel“, rot darunter.
 Color _scoreColor(int s) {
   if (s >= 65) return AppColors.ok;
-  if (s >= 45) return AppColors.caution;
+  if (s >= 50) return AppColors.caution;
   return AppColors.coral;
 }
 
-class _FactorRow extends StatelessWidget {
-  const _FactorRow({required this.label, required this.points});
-  final String label;
-  final int points;
+/// Die Antwort auf „Lohnt es sich?“, bevor es an Zahlen und Balken geht.
+class _Verdict extends StatelessWidget {
+  const _Verdict({
+    required this.text,
+    required this.best,
+    required this.today,
+    required this.betterDay,
+    required this.thunderstorm,
+  });
+  final String text;
+  final HourlyBite best;
+  final bool today;
+  final (String, int)? betterDay;
+  final bool thunderstorm;
 
   @override
   Widget build(BuildContext context) {
-    final color = points < 0 ? AppColors.danger : (label == 'Grundwert' ? Colors.blueGrey : AppColors.ok);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        children: [
-          Icon(points < 0 ? Icons.remove_circle_rounded : Icons.add_circle_rounded, size: 18, color: color),
-          const SizedBox(width: 8),
-          Expanded(child: Text(label)),
-          Text(points > 0 ? '+$points' : '$points', style: TextStyle(fontWeight: FontWeight.w800, color: color)),
-        ],
+    final theme = Theme.of(context);
+    Widget line(IconData icon, Color color, String text) => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 8),
+            Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
+          ]),
+        );
+    final h = best.time.hour;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(text, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
+      line(Icons.schedule_rounded, theme.colorScheme.primary,
+          '${today ? 'Beste Zeit ab jetzt' : 'Beste Zeit'}: $h bis ${h + 1} Uhr (Wert ${best.score})'),
+      if (betterDay case (final name, final score))
+        line(Icons.event_available_rounded, AppColors.ok, 'Bester Tag in der Vorschau: $name (Tageswert $score)'),
+      if (thunderstorm)
+        line(Icons.thunderstorm_rounded, AppColors.danger, 'Gewitter vorhergesagt. Bleib in dieser Zeit vom Wasser weg.'),
+    ]);
+  }
+}
+
+class _ColorLegend extends StatelessWidget {
+  const _ColorLegend();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall;
+    return Wrap(spacing: 14, runSpacing: 4, children: [
+      for (final (score, label) in const [(65, 'gut (ab 65)'), (50, 'mittel (50–64)'), (0, 'schwach (unter 50)')])
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: _scoreColor(score), borderRadius: BorderRadius.circular(3))),
+          const SizedBox(width: 5),
+          Text(label, style: style),
+        ]),
+    ]);
+  }
+}
+
+/// Ein Faktor mit Punkten. Antippen klappt die Erklärung auf.
+class _FactorRow extends StatefulWidget {
+  const _FactorRow(this.factor, {super.key});
+  final BiteFactor factor;
+
+  @override
+  State<_FactorRow> createState() => _FactorRowState();
+}
+
+class _FactorRowState extends State<_FactorRow> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final BiteFactor(:kind, :label, :points) = widget.factor;
+    final color = points < 0 ? AppColors.danger : (kind == BiteFactorKind.base ? Colors.blueGrey : AppColors.ok);
+    return Semantics(
+      button: true,
+      expanded: _open,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => setState(() => _open = !_open),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(points < 0 ? Icons.remove_circle_rounded : Icons.add_circle_rounded, size: 18, color: color),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(label)),
+                  Text(points > 0 ? '+$points' : '$points', style: TextStyle(fontWeight: FontWeight.w800, color: color)),
+                  const SizedBox(width: 4),
+                  Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                      size: 18, color: theme.colorScheme.onSurfaceVariant),
+                ],
+              ),
+              if (_open)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(26, 4, 22, 2),
+                  child: Text(kind.explanation,
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
+
+/// Erklärt den Beißindex von Grund auf: Skala, Stundenwert, Tageswert, Grenzen.
+Future<void> showBiteIndexGuide(BuildContext context) => showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        Widget part(String title, String text) => Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: theme.textTheme.titleSmall),
+                const SizedBox(height: 4),
+                Text(text, style: theme.textTheme.bodyMedium),
+              ]),
+            );
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('So funktioniert der Beißindex', style: theme.textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text('Der Beißindex schätzt von 0 bis 100, wie gut die Bedingungen zum Angeln sind. Je höher, desto besser.',
+                  style: theme.textTheme.bodyMedium),
+              const SizedBox(height: 12),
+              for (final (score, range) in const [
+                (80, 'ab 80'),
+                (65, '65–79'),
+                (50, '50–64'),
+                (35, '35–49'),
+                (0, 'unter 35'),
+              ])
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    SizedBox(
+                      width: 78,
+                      child: Text(range, style: TextStyle(fontWeight: FontWeight.w800, color: _scoreColor(score))),
+                    ),
+                    Expanded(
+                      child: Text.rich(TextSpan(children: [
+                        TextSpan(text: '${BiteForecast.rating(score)}: ', style: const TextStyle(fontWeight: FontWeight.w700)),
+                        TextSpan(text: BiteForecast.verdict(score)),
+                      ])),
+                    ),
+                  ]),
+                ),
+              part('Der Wert einer Stunde',
+                  'Jede Stunde startet mit ${BiteForecaster.baseScore} Punkten. Günstige Bedingungen wie Dämmerung, Mondstand oder '
+                  'passender Luftdruck bringen Punkte, ungünstige kosten welche. Welche das sind, siehst du unter den Balken.'),
+              part('Der Tageswert',
+                  'Das ist der Durchschnitt der drei besten Stunden des Tages. Ein guter Tageswert heißt also nicht, dass es '
+                  'den ganzen Tag beißt. Achte auf die hohen Balken.'),
+              part('Alle Fische oder eine Art',
+                  '„Alle Fische“ zeigt die allgemeine Lage. Wählst du eine Art, zählen auch Saison, Temperatur, Licht und '
+                  'ihre Vorliebe für Tag oder Nacht. Deshalb kann Hecht am selben Tag einen anderen Wert haben als Zander.'),
+              part('Was der Index nicht weiß',
+                  'Er ist eine Faustregel und keine Garantie. Gewässer, Köder und Angelplatz kennt er nicht. Auch bei 40 kann '
+                  'ein guter Fisch beißen. Ob du eine Art gerade fangen darfst, steht unter „Regeln“.'),
+            ]),
+          ),
+        );
+      },
+    );
 
 class _AstroCard extends StatelessWidget {
   const _AstroCard({required this.astro});
